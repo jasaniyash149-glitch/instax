@@ -124,6 +124,11 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
 #offline{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#offline[hidden]{display:none}
 .sug{display:flex;align-items:center;gap:10px;padding:8px 0}.sug .av{width:56px;height:56px;flex:none}.sug .who{flex:1;min-width:0;overflow:hidden;cursor:pointer}.sug button{margin:0}.sug .x2{background:none;display:block;padding:6px}
+.bar [data-act=story] .av,.bar .mystory .av{display:block;width:80px;height:80px;margin:auto;padding:3px;border:3px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(45deg,#fccc00,#fc6a00,#ff0069,#d300c5) border-box;object-fit:cover}
+.bar [data-act=story],.bar .mystory{position:relative;text-align:center;font-size:12px;flex:none}.bar label.mystory .av{background:var(--card);border-color:transparent}
+.plus{position:absolute;right:0;top:54px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);border:2px solid var(--bg);font:700 18px/22px sans-serif;text-align:center;padding:0;margin:0}
+.rtabs{display:flex;align-items:center;gap:18px;background:#000;color:#fff;margin:-10px -14px 0;padding:8px 14px}.rtabs button{background:none;color:#999;margin:0;padding:4px;font-size:20px;font-weight:800}.rtabs [aria-pressed=true]{color:#fff}.rtabs .av{width:26px;height:26px;margin-left:-8px;display:inline-block;vertical-align:middle}
+.rtabs~.reels{height:calc(100vh - 134px);background:#000}.by{position:absolute;left:14px;top:8px;z-index:2;color:#fff;text-shadow:0 0 4px #000}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
@@ -1403,6 +1408,57 @@ acts.savenick = async b => {
   const n = nicks(), v = $("#nick").value.trim();
   if (v) n[b.dataset.uid] = v; else delete n[b.dataset.uid];
   keepMine("nicks", n); await acts.chat(b);
+};
+const home10 = views.home;
+views.home = async () => {
+  await home10();
+  const bar = app.querySelector(".bar"), add = bar?.querySelector("label");
+  if (!add) return;
+  const p = ok(await db.from("profiles").select("avatar_url").eq("id", me.id).single()).data;
+  const own = bar.querySelector(`[data-act="story"][data-uid="${me.id}"]`);
+  const plus = '<span class="plus">+</span>';
+  if (own) {
+    bar.prepend(own); add.remove();
+    own.insertAdjacentHTML("beforeend", '<button class="plus" data-act="addstory" aria-label="Add story">+</button>');
+  } else {
+    add.className = "mystory";
+    add.querySelector(".av").outerHTML = av(p);
+    add.querySelector("small").textContent = "Your story";
+    add.insertAdjacentHTML("beforeend", plus);
+  }
+};
+acts.addstory = async () => { mode = "story"; go("create"); };
+
+let tab = "all";
+async function reelTabs() {
+  const box = app.querySelector(".reels");
+  if (!box || app.querySelector(".rtabs")) return;
+  const ids = ok(await db.from("follows").select("following_id").eq("follower_id", me.id).eq("accepted", true).limit(3)).data.map(x => x.following_id);
+  const faces = ids.length ? ok(await db.from("profiles").select("*").in("id", ids)).data : [];
+  if (app.querySelector(".rtabs") || !box.isConnected) return;
+  box.insertAdjacentHTML("beforebegin", `<div class="rtabs"><button data-go="create" aria-label="New reel">+</button><button data-act="rtab" data-t="all" aria-pressed="${tab === "all"}">Reels</button><button data-act="rtab" data-t="friends" aria-pressed="${tab === "friends"}">Friends</button><span>${faces.map(av).join("")}</span></div>`);
+}
+const reels10 = views.reels;
+views.reels = async () => { tab = "all"; await reels10(); await reelTabs(); };
+acts.rtab = async b => {
+  if (b.dataset.t === "all") return views.reels();
+  const { data, error } = await db.rpc("friend_reels");
+  ok({ error });
+  tab = "friends";
+  const html = await Promise.all(data.map(async r => (await feed(null, { id: r.post_id })).replace("</article>", `<small class="by">Watched by ${esc(r.who)}</small></article>`)));
+  app.innerHTML = `<div class="reels">${html.join("") || "<article><p>No reels yet. Friends show up here after you follow each other and they turn on “Share reels I watch”.</p></article>"}</div>`;
+  mark("reels"); current = null; await reelTabs();
+};
+const settings10 = acts.settings;
+acts.settings = async b => {
+  await settings10(b);
+  const { data, error } = await db.from("share_watch").select("user_id");
+  if (error) return;
+  app.querySelector('.set [data-act="privacy"]')?.insertAdjacentHTML("afterend", `<button data-act="watchshare" data-on="${data.length > 0}">👀 Share reels I watch with friends<small>${data.length ? "On" : "Off"} ›</small></button>`);
+};
+acts.watchshare = async b => {
+  ok(b.dataset.on === "true" ? await db.from("share_watch").delete().eq("user_id", me.id) : await db.from("share_watch").insert({ user_id: me.id }));
+  await acts.settings();
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
