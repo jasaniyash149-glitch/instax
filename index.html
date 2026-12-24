@@ -104,6 +104,8 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 #call #far{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#call #near{position:absolute;right:12px;top:12px;width:100px;border-radius:12px}
 #call>p,#call>div{position:relative;z-index:1}#call button{width:auto;background:#333;color:#fff;margin:4px;border-radius:30px;padding:14px 18px}#call .red{background:#ff3040}#call .green{background:#22a06b}
 .logo{position:relative;text-align:center}.logo .top{float:none}.logo .top button{position:absolute;top:0}.logo .top [data-go=create]{left:10px}.logo .top [data-act=notif]{right:10px}.logo .top [data-act=inbox]{display:none}
+.set h2{font-size:14px;color:var(--mute);margin:0 -14px;padding:14px 14px 4px;border-top:8px solid var(--card)}.set button small{float:right}.nolikes [data-act=like] span{display:none}
+.set button[hidden]{display:none}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
@@ -1086,6 +1088,68 @@ acts.chat = async b => {
   const name = $(".chead b")?.textContent || "";
   $(".chead")?.insertAdjacentHTML("beforeend", `<span style="margin-left:auto"><button data-act="call" data-v="0" data-uid="${chatWith}" data-name="${esc(name)}" aria-label="Voice call">📞</button><button data-act="call" data-v="1" data-uid="${chatWith}" data-name="${esc(name)}" aria-label="Video call">📹</button></span>`);
 };
+const mine_ = (k, d) => { try { return JSON.parse(store.get(`${k}:${me.id}`)) ?? d; } catch { return d; } };
+const keepMine = (k, v) => store.set(`${k}:${me.id}`, JSON.stringify(v));
+const today = () => `time:${new Date().toDateString()}`;
+setInterval(() => {
+  if (!me || document.hidden) return;
+  const n = mine_(today(), 0) + 30; keepMine(today(), n);
+  const lim = mine_("limit", 0); if (lim && n === lim * 60) say(`You have used InstaX for ${lim} minutes today.`);
+}, 30000);
+function applyPrefs() {
+  if (!me) return;
+  document.body.classList.toggle("nolikes", mine_("nolikes", false));
+  document.body.style.zoom = mine_("big", false) ? 1.15 : 1;
+  const words = mine_("words", []);
+  if (words.length) app.querySelectorAll("article p, .m").forEach(el => { if (!el.querySelector("button[data-act=stat]") && words.some(w => el.textContent.toLowerCase().includes(w))) el.hidden = true; });
+  if (!app.querySelector('[data-id="p"]')) { const muted = mine_("muted", []); app.querySelectorAll("article>.row[data-user]").forEach(r => { if (muted.includes(r.dataset.user)) r.parentElement.hidden = true; }); }
+}
+new MutationObserver(applyPrefs).observe(app, { childList: true, subtree: true });
+
+acts.settings = async () => {
+  const [p, adm, bl] = await Promise.all([db.from("profiles").select("is_private").eq("id", me.id).single(), db.from("admins").select("*"), db.from("blocks").select("blocked_id")]);
+  const priv = ok(p).data.is_private;
+  const row = (act, text, val = "", extra = "") => `<button data-act="${act}" ${extra}>${text}<small>${val} ›</small></button>`;
+  const onoff = k => mine_(k, false) ? "On" : "Off";
+  app.innerHTML = `<div class="ph"><button data-go="me">←</button><h1>Settings and activity</h1><span></span></div><input id="find" type="search" placeholder="Search"><div class="set">
+  <h2>Your account</h2>${row("edit", "👤 Edit profile")}${row("password", "🔑 Password and security")}
+  <h2>How you use InstaX</h2>${row("saved", "🔖 Saved")}${row("activity", "📈 Your activity")}${row("notif", "🔔 Notifications")}${row("time", "🕒 Time management")}
+  <h2>Who can see your content</h2>${row("privacy", "🔒 Account privacy", priv ? "Private" : "Public", `data-on="${priv}"`)}${row("blocked", "🚫 Blocked", ok(bl).data.length)}
+  <h2>How others can interact with you</h2>${row("words", "Aa Hidden words", mine_("words", []).length)}${row("invite", "➕ Follow and invite friends")}
+  <h2>What you see</h2>${row("chosen", "⭐ Favorites", mine_("favs", []).length, 'data-k="favs"')}${row("chosen", "🔕 Muted accounts", mine_("muted", []).length, 'data-k="muted"')}${row("toggle", "♡ Hide like counts", onoff("nolikes"), 'data-k="nolikes"')}
+  <h2>Your app and media</h2>${row("perms", "📱 Device permissions")}${row("toggle", "♿ Larger text", onoff("big"), 'data-k="big"')}
+  <h2>Your insights and tools</h2>${row("stats", "📊 Insights")}${adm.data?.length ? row("admin", "🛡 Admin: reported posts") : ""}
+  <h2>More info and support</h2>${row("page", "🛟 Help", "", 'data-k="help"')}${row("page", "🔐 Privacy", "", 'data-k="privacy"')}${row("page", "ℹ️ About", "", 'data-k="about"')}${row("logout", "Log out")}</div>`;
+  $("#find").oninput = e => app.querySelectorAll(".set button").forEach(b => b.hidden = !b.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
+};
+const top_ = title => `<div class="ph"><button data-act="settings">←</button><h1>${title}</h1><span></span></div>`;
+acts.privacy = async b => { ok(await db.from("profiles").update({ is_private: b.dataset.on !== "true" }).eq("id", me.id)); await acts.settings(); };
+acts.toggle = async b => { keepMine(b.dataset.k, !mine_(b.dataset.k, false)); applyPrefs(); await acts.settings(); };
+acts.activity = async () => {
+  const [l, c] = await Promise.all([db.from("post_likes").select("post_id").eq("user_id", me.id).limit(30), db.from("comments").select("post_id, body").eq("user_id", me.id).order("created_at", { ascending: false }).limit(30)]);
+  app.innerHTML = top_("Your activity") + `<h1>Comments</h1>${ok(c).data.map(x => `<article class="row" data-post="${x.post_id}">${esc(x.body)}</article>`).join("") || "<p>No comments yet.</p>"}<h1>Liked posts</h1>${(await Promise.all(ok(l).data.slice(0, 10).map(x => feed(null, { id: x.post_id })))).join("") || "<p>No likes yet.</p>"}`;
+};
+acts.time = async () => {
+  app.innerHTML = top_("Time management") + `<p>Today: <b>${Math.round(mine_(today(), 0) / 60)} minutes</b> on this phone.</p><label>Daily reminder (minutes, 0 is off)<input id="lim" type="number" min="0" value="${mine_("limit", 0)}"></label><button class="go" data-act="setlimit">Save</button>`;
+};
+acts.setlimit = async () => { keepMine("limit", Math.max(0, parseInt($("#lim").value) || 0)); say("Saved."); };
+acts.words = async () => { app.innerHTML = top_("Hidden words") + `<p>Comments and messages with these words are hidden on this phone.</p><textarea id="hw" placeholder="One word per line">${esc(mine_("words", []).join("\n"))}</textarea><button class="go" data-act="savewords">Save</button>`; };
+acts.savewords = async () => { keepMine("words", $("#hw").value.toLowerCase().split("\n").map(x => x.trim()).filter(Boolean)); say("Saved."); };
+acts.invite = async () => { const data = { text: "Join me on InstaX", url: location.origin + location.pathname }; if (navigator.share) await navigator.share(data).catch(() => {}); else { await navigator.clipboard.writeText(data.url); say("Link copied."); } };
+acts.chosen = async b => {
+  const k = b.dataset.k, on = mine_(k, []);
+  const ids = ok(await db.from("follows").select("following_id").eq("follower_id", me.id).eq("accepted", true)).data.map(x => x.following_id);
+  const data = ok(await db.from("profiles").select("*").in("id", ids)).data;
+  app.innerHTML = top_(k === "favs" ? "Favorites" : "Muted accounts") + (data.map(p => `<article class="row">${av(p)}<b>${esc(p.username)}</b><button data-act="choose" data-k="${k}" data-uid="${p.id}">${on.includes(p.id) ? "✓ Added" : "Add"}</button></article>`).join("") || "<p>Follow someone first.</p>") + (k === "favs" && on.length ? '<button class="go" data-act="favfeed">See favorite posts</button>' : "");
+};
+acts.choose = async b => { const k = b.dataset.k, id = b.dataset.uid, on = mine_(k, []); keepMine(k, on.includes(id) ? on.filter(x => x !== id) : [...on, id]); await acts.chosen(b); };
+acts.favfeed = async () => { app.innerHTML = top_("Favorites") + (await feed(mine_("favs", [])) || "<p>No posts yet.</p>"); };
+acts.perms = async () => {
+  const state = async name => { try { return (await navigator.permissions.query({ name })).state; } catch { return "unknown"; } };
+  app.innerHTML = top_("Device permissions") + `<p>Camera: <b>${await state("camera")}</b></p><p>Microphone: <b>${await state("microphone")}</b></p><p>Notifications: <b>${window.Notification?.permission || "unknown"}</b></p><p>To change these, open this site's settings in Chrome.</p>`;
+};
+const PAGES = { help: ["Help", "Tap + to post. Open a profile to follow or message. If something looks old, refresh the page. Report a post with the flag icon."], privacy: ["Privacy", "Your account data is stored in Supabase. Photo and video links can be opened by anyone who has the link, even for private accounts. Block people from their profile."], about: ["About", "InstaX is a social app made by Yash."] };
+acts.page = async b => { const [t, x] = PAGES[b.dataset.k]; app.innerHTML = top_(t) + `<p>${x}</p>`; };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
