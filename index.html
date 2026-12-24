@@ -123,6 +123,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .explore{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:10px -14px}.explore>div{position:relative;aspect-ratio:3/4;background:var(--card);cursor:pointer}
 .explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
 #offline{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#offline[hidden]{display:none}
+.sug{display:flex;align-items:center;gap:10px;padding:8px 0}.sug .av{width:56px;height:56px;flex:none}.sug .who{flex:1;min-width:0;overflow:hidden;cursor:pointer}.sug button{margin:0}.sug .x2{background:none;display:block;padding:6px}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
@@ -1357,6 +1358,52 @@ const netCheck = () => {
 addEventListener("offline", netCheck);
 addEventListener("online", () => { netCheck(); if (me) go("home"); });
 netCheck();
+const nicks = () => mine_("nicks", {});
+function useNicks() {
+  const n = nicks();
+  app.querySelectorAll('article[data-act="chat"][data-uid] > b').forEach(el => { const k = el.parentElement.dataset.uid; if (n[k]) el.textContent = n[k]; });
+  const head = app.querySelector('.chead [data-act="info"]');
+  if (head && n[head.dataset.uid]) { head.querySelector("b").textContent = n[head.dataset.uid]; const h = app.querySelector(".intro h1"); if (h) h.textContent = n[head.dataset.uid]; }
+}
+async function suggestions() {
+  const [f, b] = await Promise.all([db.from("follows").select("following_id").eq("follower_id", me.id), db.from("blocks").select("blocked_id")]);
+  const mineF = ok(f).data.map(x => x.following_id);
+  const skip = new Set([me.id, ...mineF, ...ok(b).data.map(x => x.blocked_id), ...mine_("nosug", [])]);
+  const [m, p] = await Promise.all([db.from("follows").select("following_id").in("follower_id", mineF).eq("accepted", true).limit(500), db.from("profiles").select("*").limit(60)]);
+  const count = {};
+  (m.data || []).forEach(x => count[x.following_id] = (count[x.following_id] || 0) + 1);
+  return ok(p).data.filter(x => !skip.has(x.id)).sort((a, c) => (count[c.id] || 0) - (count[a.id] || 0)).slice(0, 20).map(x => ({ ...x, mutual: count[x.id] || 0 }));
+}
+const inbox10 = acts.inbox;
+acts.inbox = async b => {
+  await inbox10(b);
+  useNicks();
+  const list = await suggestions();
+  if (!app.querySelector(".bar") || app.querySelector(".sughead")) return;
+  app.insertAdjacentHTML("beforeend", `<h1 class="sughead">Accounts to follow</h1>` + (list.map(p => `<div class="sug">${av(p)}<div class="who" data-user="${p.id}"><b>${esc(p.username)}</b><br><small>${p.mutual ? `${p.mutual} mutual${p.mutual > 1 ? "s" : ""}` : "Suggested for you"}</small></div><button class="go" data-act="sfollow" data-uid="${p.id}">Follow</button><button class="x2" data-act="nosug" data-uid="${p.id}" aria-label="Remove">✕</button></div>`).join("") || "<p>No suggestions right now.</p>"));
+};
+acts.sfollow = async b => {
+  const row = { follower_id: me.id, following_id: b.dataset.uid };
+  ok(await db.from("follows").insert(row));
+  const got = ok(await db.from("follows").select("accepted").match(row).single()).data;
+  b.outerHTML = `<button disabled>${got.accepted ? "Following" : "Requested"}</button>`;
+};
+acts.nosug = async b => { keepMine("nosug", [...mine_("nosug", []), b.dataset.uid]); b.closest(".sug").remove(); };
+const chat10 = acts.chat;
+acts.chat = async b => { await chat10(b); useNicks(); };
+const info10 = acts.info;
+acts.info = async b => {
+  await info10(b);
+  const id = b.dataset.uid, name = nicks()[id];
+  if (name) app.querySelector(".intro h1").textContent = name;
+  app.querySelector(".set")?.insertAdjacentHTML("afterbegin", `<button data-act="nick" data-uid="${id}">✏️ Nickname</button>`);
+};
+acts.nick = async b => { sheet(`<h1>Nickname</h1><p>Only you can see it, on this phone.</p><input id="nick" maxlength="30" value="${esc(nicks()[b.dataset.uid])}" placeholder="Leave empty to remove"><button class="go" data-act="savenick" data-uid="${b.dataset.uid}">Save</button>`); };
+acts.savenick = async b => {
+  const n = nicks(), v = $("#nick").value.trim();
+  if (v) n[b.dataset.uid] = v; else delete n[b.dataset.uid];
+  keepMine("nicks", n); await acts.chat(b);
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
