@@ -98,6 +98,11 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .bub{clear:both;max-width:250px;margin:14px auto 0;padding:12px;border-radius:22px;box-shadow:0 4px 18px #0003;background:var(--nb);color:var(--nf)}.bub textarea{background:none;color:inherit;text-align:center;margin:0;resize:none}
 .song{display:flex;gap:10px;align-items:center;text-align:left}.song img{width:52px;height:52px;border-radius:8px}.song button{margin:0;background:none}.song .pick{flex:1;text-align:left;min-width:0}
 .full>[data-act=songs],.full>.go{float:none;font-size:16px}.full>[data-act=songs]{background:var(--card);padding:10px 18px}.full>.go{display:block;clear:both;width:100%;margin-top:24px;background:#0095f6;color:#fff;padding:12px;border-radius:24px}.bub small{color:inherit;opacity:.8}
+#tools{position:absolute;left:10px;top:22%;display:flex;flex-direction:column;align-items:flex-start;gap:6px;z-index:2}#tools button{background:#0008}
+#make{flex:1;display:grid;place-items:center;padding:16px}#make textarea{background:none;color:#fff;text-align:center;font-size:28px;margin:0}
+#call{position:fixed;inset:0;z-index:20;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:20px}
+#call #far{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#call #near{position:absolute;right:12px;top:12px;width:100px;border-radius:12px}
+#call>p,#call>div{position:relative;z-index:1}#call button{width:auto;background:#333;color:#fff;margin:4px;border-radius:30px;padding:14px 18px}#call .red{background:#ff3040}#call .green{background:#22a06b}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
@@ -937,6 +942,149 @@ acts.shareshot = async b => {
 };
 const create1 = views.create;
 views.create = () => { if (mode === "chat") mode = "post"; return create1(); };
+const FX = [["Normal", "none"], ["B&W", "grayscale(1)"], ["Warm", "sepia(.5) saturate(1.4)"], ["Cool", "hue-rotate(20deg) saturate(1.2)"], ["Bright", "brightness(1.25)"], ["Pop", "saturate(2) contrast(1.15)"]];
+const BG = [["#f58529", "#dd2a7b"], ["#515bd4", "#8134af"], ["#0f9b8e", "#38ef7d"], ["#232526", "#414345"]];
+let fx = 0, grid = null, facing = "environment", bg = 0;
+const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: w, height: h });
+const still = width => {
+  const v = $("#cam video"), k = Math.min(1, width / v.videoWidth), c = canvas(v.videoWidth * k, v.videoHeight * k), x = c.getContext("2d");
+  x.filter = FX[fx][1]; x.drawImage(v, 0, 0, c.width, c.height); return c;
+};
+const toPhoto = c => c.toBlob(b => preview(new File([b], "p.jpg", { type: "image/jpeg" })), "image/jpeg", .9);
+const camera0 = camera;
+camera = async () => {
+  fx = 0; grid = null;
+  await camera0();
+  if (!$("#cam video")) return;
+  $("#cam").insertAdjacentHTML("beforeend", `<div id="tools">${[["create", "Aa Create"], ["boom", "∞ Boomerang"], ["effect", "✨ Effects"], ["layout", "▦ Layout"], ["timer", "⏱ Hands-free"], ["flip", "🔄 Flip"]].map(([a, t]) => `<button data-act="${a}">${t}</button>`).join("")}</div>`);
+};
+acts.effect = async b => { fx = (fx + 1) % FX.length; $("#cam video").style.filter = FX[fx][1]; b.textContent = "✨ " + FX[fx][0]; };
+acts.layout = async b => { grid = grid ? null : []; b.textContent = grid ? "▦ Layout: 0/4" : "▦ Layout"; if (grid) say("Take 4 photos."); };
+acts.snap = async () => {
+  if (!$("#cam video").videoWidth) return say("Camera is not ready.");
+  const shotc = still(1080);
+  if (!grid) return toPhoto(shotc);
+  grid.push(shotc); $('[data-act="layout"]').textContent = `▦ Layout: ${grid.length}/4`;
+  if (grid.length < 4) return;
+  const c = canvas(1080, 1920), x = c.getContext("2d");
+  grid.forEach((p, i) => { const k = Math.max(540 / p.width, 960 / p.height), w = 540 / k, h = 960 / k; x.drawImage(p, (p.width - w) / 2, (p.height - h) / 2, w, h, i % 2 * 540, Math.floor(i / 2) * 960, 540, 960); });
+  toPhoto(c);
+};
+const wait = ms => new Promise(r => setTimeout(r, ms));
+acts.boom = async () => {
+  if (!$("#cam video").videoWidth) return say("Camera is not ready.");
+  const frames = [];
+  say("Hold still…");
+  for (let i = 0; i < 14; i++) { frames.push(still(540)); await wait(90); }
+  const c = canvas(frames[0].width, frames[0].height), x = c.getContext("2d"), parts = [];
+  x.drawImage(frames[0], 0, 0);
+  const r = new MediaRecorder(c.captureStream(30)), stopped = new Promise(ok_ => r.onstop = ok_);
+  r.ondataavailable = e => parts.push(e.data); r.start();
+  say("Making Boomerang…");
+  const loop = [...frames, ...[...frames].reverse()];
+  for (const f of [...loop, ...loop]) { x.drawImage(f, 0, 0); await wait(60); }
+  r.stop(); await stopped;
+  const type = r.mimeType.split(";")[0];
+  if ($("#cam")) preview(new File(parts, "b." + type.split("/")[1], { type }));
+};
+acts.timer = async () => {
+  for (const n of [3, 2, 1]) { say(String(n)); await wait(1000); }
+  const b = $('[data-act="record"]'); if (b) await acts.record(b);
+};
+acts.flip = async () => {
+  facing = facing === "environment" ? "user" : "environment";
+  cam?.getTracks().forEach(t => t.stop());
+  cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: true });
+  const v = $("#cam video"); if (v) v.srcObject = cam; else cam.getTracks().forEach(t => t.stop());
+};
+acts.create = async () => {
+  app.innerHTML = `<div id="cam"><div class="row"><button data-go="create">← Camera</button><button data-act="bg">🎨</button></div><div id="make"><textarea id="words" rows="5" maxlength="200" placeholder="Type something…"></textarea></div><div class="row"><button data-act="made">Done</button></div></div>`;
+  paintBg();
+};
+const paintBg = () => $("#make").style.background = `linear-gradient(160deg,${BG[bg].join()})`;
+acts.bg = async () => { bg = (bg + 1) % BG.length; paintBg(); };
+acts.made = async () => {
+  const text = $("#words").value.trim();
+  if (!text) return say("Type something first.");
+  const c = canvas(1080, 1920), x = c.getContext("2d"), g = x.createLinearGradient(0, 0, 1080, 1920);
+  g.addColorStop(0, BG[bg][0]); g.addColorStop(1, BG[bg][1]); x.fillStyle = g; x.fillRect(0, 0, 1080, 1920);
+  x.fillStyle = "#fff"; x.font = "bold 72px system-ui"; x.textAlign = "center";
+  const lines = [""];
+  for (const ch of text) { if (ch === "\n" || x.measureText(lines.at(-1) + ch).width > 940) lines.push(""); if (ch !== "\n") lines[lines.length - 1] += ch; }
+  lines.forEach((l, i) => x.fillText(l, 540, 960 + (i - (lines.length - 1) / 2) * 92));
+  toPhoto(c);
+};
+
+let pc, local, peer, ring, offer, sigFor, sigCh;
+const signal = (to, data) => db.from("signals").insert({ sender_id: me.id, receiver_id: to, data }).then(ok);
+function hang(tell) {
+  if (tell && peer) signal(peer, { type: "end" }).catch(() => {});
+  clearTimeout(ring); pc?.close(); local?.getTracks().forEach(t => t.stop()); pc = local = peer = offer = null; $("#call")?.remove();
+}
+function screen(name, incoming) {
+  $("#call")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="call"><video id="far" autoplay playsinline></video><video id="near" autoplay playsinline muted></video><p id="cstate">${esc(name)} · ${incoming ? "is calling…" : "Calling…"}</p><div>${incoming ? '<button class="green" data-act="accept">Accept</button>' : '<button data-act="mute">🎤 Mute</button>'}<button class="red" data-act="endcall">End</button></div></div>`);
+}
+async function connect(video) {
+  local = await navigator.mediaDevices.getUserMedia({ audio: true, video: video ? { facingMode: "user" } : false });
+  pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+  local.getTracks().forEach(t => pc.addTrack(t, local));
+  $("#near").srcObject = local; $("#near").hidden = !video;
+  pc.ontrack = e => { $("#far").srcObject = e.streams[0]; };
+  pc.onconnectionstatechange = () => {
+    if (pc?.connectionState === "connected") { clearTimeout(ring); $("#cstate").textContent = "Connected"; }
+    if (pc?.connectionState === "failed") { say("Call could not connect on this network."); hang(true); }
+  };
+}
+const described = () => new Promise(done => { if (pc.iceGatheringState === "complete") return done(); pc.onicegatheringstatechange = () => pc.iceGatheringState === "complete" && done(); setTimeout(done, 3000); });
+function calls() {
+  if (sigFor === me.id) return;
+  if (sigCh) db.removeChannel(sigCh);
+  sigFor = me.id;
+  sigCh = db.channel("calls").on("postgres_changes", { event: "INSERT", schema: "public", table: "signals", filter: `receiver_id=eq.${me.id}` }, async ({ new: n }) => {
+    const d = n.data;
+    if (d.type === "offer") {
+      if (peer) return signal(n.sender_id, { type: "end" });
+      peer = n.sender_id; offer = d;
+      const u = (await db.from("profiles").select("username").eq("id", peer).single()).data;
+      screen(u?.username || "Someone", true); ping(`Incoming call from ${u?.username || "someone"}`);
+      ring = setTimeout(() => hang(true), 45000);
+    } else if (n.sender_id === peer) {
+      if (d.type === "answer" && pc) await pc.setRemoteDescription(d.sdp);
+      if (d.type === "end") { say("Call ended."); hang(false); }
+    }
+  }).subscribe();
+}
+acts.call = async b => {
+  if (peer) return;
+  const to = b.dataset.uid, video = b.dataset.v === "1";
+  peer = to; screen(b.dataset.name, false);
+  try {
+    await connect(video);
+    await pc.setLocalDescription(await pc.createOffer()); await described();
+    await signal(to, { type: "offer", video, sdp: pc.localDescription });
+    ring = setTimeout(() => { say("No answer."); hang(true); }, 45000);
+  } catch (e) { hang(false); throw e; }
+};
+acts.accept = async b => {
+  clearTimeout(ring); b.outerHTML = '<button data-act="mute">🎤 Mute</button>';
+  try {
+    await connect(offer.video);
+    await pc.setRemoteDescription(offer.sdp);
+    await pc.setLocalDescription(await pc.createAnswer()); await described();
+    await signal(peer, { type: "answer", sdp: pc.localDescription });
+  } catch (e) { hang(true); throw e; }
+};
+acts.endcall = async () => hang(true);
+acts.mute = async b => { const t = local?.getAudioTracks()[0]; if (!t) return; t.enabled = !t.enabled; b.textContent = t.enabled ? "🎤 Mute" : "🔇 Unmute"; };
+const home4 = views.home;
+views.home = async () => { calls(); await home4(); };
+const chat9 = acts.chat;
+acts.chat = async b => {
+  calls(); await chat9(b);
+  const name = $(".chead b")?.textContent || "";
+  $(".chead")?.insertAdjacentHTML("beforeend", `<span style="margin-left:auto"><button data-act="call" data-v="0" data-uid="${chatWith}" data-name="${esc(name)}" aria-label="Voice call">📞</button><button data-act="call" data-v="1" data-uid="${chatWith}" data-name="${esc(name)}" aria-label="Video call">📹</button></span>`);
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
