@@ -122,6 +122,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .sbar{display:flex;gap:8px;align-items:center}.sbar input{flex:1;border-radius:30px;margin:0;padding:12px 18px}.sbar button{background:none;margin:0;padding:6px}
 .explore{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:10px -14px}.explore>div{position:relative;aspect-ratio:3/4;background:var(--card);cursor:pointer}
 .explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
+#offline{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#offline[hidden]{display:none}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
@@ -861,7 +862,7 @@ const profile3 = profile;
 profile = async id => {
   await profile3(id);
   const { data } = await db.from("profiles").select("links,song").eq("id", id).single();
-  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p>🔗 <a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(x.slice(8, 45))}</a></p>`).join("") + spot(data.song));
+  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p>🔗 <a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(linkName(x))}</a></p>`).join("") + spot(data.song));
 };
 const edit0 = acts.edit;
 acts.edit = async b => {
@@ -1313,6 +1314,49 @@ acts.openreel = async b => {
   else box.insertAdjacentHTML("afterbegin", await feed(null, { id }));
   box.scrollTop = 0; current = null; playVisible(true);
 };
+const SOCIAL = [["ig", "Instagram", "https://instagram.com/", "Instagram username"], ["fb", "Facebook", "https://facebook.com/", "Facebook username or profile link"], ["wa", "WhatsApp", "https://wa.me/", "WhatsApp number with 91 (everyone on InstaX can see it)"]];
+function linkName(x) {
+  if (/^https:\/\/(www\.)?instagram\.com\//i.test(x)) return "📷 Instagram";
+  if (/^https:\/\/(www\.|m\.)?facebook\.com\//i.test(x)) return "📘 Facebook";
+  if (/^https:\/\/wa\.me\//i.test(x)) return "💬 WhatsApp";
+  return x.slice(8, 45);
+}
+const socialOf = url => linkName(url).split(" ")[1];
+const edit9 = acts.edit;
+acts.edit = async b => {
+  await edit9(b);
+  const area = $("#links");
+  if (!area) return;
+  const all = area.value.split(/\s+/).filter(Boolean);
+  area.value = all.filter(x => !SOCIAL.some(c => socialOf(x) === c[1])).join("\n");
+  area.parentElement.insertAdjacentHTML("beforebegin", SOCIAL.map(([k, name, base, hint]) => {
+    const url = all.find(x => socialOf(x) === name) || "";
+    return `<label>${hint}<input id="s_${k}" value="${esc(url.replace(/^https:\/\/[^/]+\//, ""))}"></label>`;
+  }).join(""));
+};
+const saveme9 = acts.saveme;
+acts.saveme = async b => {
+  if ($("#s_ig")) {
+    const made = SOCIAL.map(([k, name, base]) => {
+      let v = $(`#s_${k}`).value.trim();
+      if (!v) return "";
+      if (k === "wa") { v = v.replace(/\D/g, ""); if (v.length === 10) v = "91" + v; return v ? base + v : ""; }
+      if (/^(https?:\/\/)?(www\.|m\.)?(instagram|facebook)\.com\//i.test(v)) return "https://" + v.replace(/^https?:\/\//i, "");
+      return base + encodeURIComponent(v.replace(/^@/, ""));
+    });
+    $("#links").value = [...made, ...$("#links").value.split(/\s+/)].filter(Boolean).join("\n");
+  }
+  await saveme9(b);
+};
+document.body.insertAdjacentHTML("beforeend", `<div id="offline" hidden><h1>No internet connection</h1><p>InstaX needs internet. Turn on mobile data or Wi-Fi.</p></div>`);
+const netCheck = () => {
+  const off = !navigator.onLine;
+  $("#offline").hidden = !off;
+  if (off) { document.querySelectorAll("video, audio").forEach(v => v.pause()); player.pause(); }
+};
+addEventListener("offline", netCheck);
+addEventListener("online", () => { netCheck(); if (me) go("home"); });
+netCheck();
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
