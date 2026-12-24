@@ -106,10 +106,16 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .logo{position:relative;text-align:center}.logo .top{float:none}.logo .top button{position:absolute;top:0}.logo .top [data-go=create]{left:10px}.logo .top [data-act=notif]{right:10px}.logo .top [data-act=inbox]{display:none}
 .set h2{font-size:14px;color:var(--mute);margin:0 -14px;padding:14px 14px 4px;border-top:8px solid var(--card)}.set button small{float:right}.nolikes [data-act=like] span{display:none}
 .set button[hidden]{display:none}
+#nav{padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+#nav button{padding:10px 0!important;border-radius:28px;color:var(--ink)!important}#nav button::after{content:none}#nav button[aria-current]{background:var(--card)!important}
+#nav svg{width:30px;height:30px;stroke-linecap:round;stroke-linejoin:round}#nav img{width:32px;height:32px}
+.pill{bottom:70px}body{padding-bottom:86px}.reels{height:calc(100vh - 90px)}
+.bar .nbub{display:block;width:92px;overflow:hidden;white-space:nowrap;border-radius:14px;padding:5px 6px;margin-bottom:4px;box-shadow:0 2px 10px #0003;background:var(--nb);color:var(--nf);font-size:12px}
+.nbub b{display:inline-block;animation:run 6s linear infinite}.nbub span{display:block;overflow:hidden;text-overflow:ellipsis;opacity:.8}@keyframes run{from{transform:translateX(40%)}to{transform:translateX(-100%)}}
 </style></head><body>
 <div id="msg" role="status"></div>
 <main id="app">Loading…</main>
-<nav id="nav" hidden><button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></button><button data-go="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M22 3L2 10l8 3 3 8zM10 13L22 3"/></svg></button><button data-go="search" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5"/></svg></button><button data-go="me" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></nav>
+<nav id="nav" hidden><button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5C3 10 4 9 12 3c8 6 9 7 9 8.500V19a2 2 0 01-2 2h-3.500v-5a3.500 3.500 0 00-7 0v5H5a2 2 0 01-2-2z"/></svg></button><button data-go="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><path d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM10 9v6l5-3z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M3 4h18l-9 17-2.500-7.500zM9.500 13.500L15 9"/></svg></button><button data-go="search" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 100 15 7.500 7.500 0 000-15zM16 16l5 5"/></svg></button><button data-go="me" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Paste your values from Supabase > Project Settings > API
@@ -593,7 +599,11 @@ acts.allow = async b => {
   if (await Notification.requestPermission() === "granted") { b.remove(); ping("Notifications are on."); }
   else say("Notifications are blocked in Chrome site settings.");
 };
-document.addEventListener("click", e => { if (e.target.matches(".reels video") && e.target.muted) e.target.muted = false; });
+document.addEventListener("click", e => {
+  const v = e.target;
+  if (!v.matches(".reels video")) return;
+  if (v.muted) { v.muted = false; v.play().catch(() => {}); } else v.paused ? v.play().catch(() => {}) : v.pause();
+});
 const thumbs = posts => `<div class="grid">${posts.map(x => x.is_video ? `<video data-post="${x.id}" src="${esc(x.media_url)}#t=0.1" preload="metadata" muted></video>` : `<img data-post="${x.id}" src="${esc(x.media_url)}" alt="Open post" loading="lazy">`).join("")}</div>`;
 const userPosts = async (id, video) => {
   let q = db.from("posts").select("id,media_url,is_video").eq("user_id", id).order("created_at", { ascending: false });
@@ -1150,6 +1160,45 @@ acts.perms = async () => {
 };
 const PAGES = { help: ["Help", "Tap + to post. Open a profile to follow or message. If something looks old, refresh the page. Report a post with the flag icon."], privacy: ["Privacy", "Your account data is stored in Supabase. Photo and video links can be opened by anyone who has the link, even for private accounts. Block people from their profile."], about: ["About", "InstaX is a social app made by Yash."] };
 acts.page = async b => { const [t, x] = PAGES[b.dataset.k]; app.innerHTML = top_(t) + `<p>${x}</p>`; };
+let current;
+function playVisible(force) {
+  const box = app.querySelector(".reels");
+  if (!box || $("#story")) return;
+  const mid = box.getBoundingClientRect().top + box.clientHeight / 2;
+  const vids = [...box.querySelectorAll("video")];
+  const v = vids.find(x => { const r = x.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || vids[0];
+  if (!v || (v === current && !force)) return;
+  current = v;
+  vids.forEach(x => x !== v && x.pause());
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); say("Tap the video for sound."); });
+}
+new MutationObserver(() => {
+  app.querySelectorAll(".reels video:not([data-r])").forEach(v => { v.dataset.r = 1; v.controls = false; v.loop = true; v.playsInline = true; v.preload = "auto"; v.addEventListener("loadeddata", () => v === current && v.paused && playVisible(true)); });
+  playVisible();
+}).observe(app, { childList: true, subtree: true });
+document.addEventListener("scroll", () => playVisible(), true);
+
+const inbox9 = acts.inbox;
+acts.inbox = async b => {
+  await inbox9(b);
+  mark(""); $('#nav [data-act="inbox"]').setAttribute("aria-current", "page");
+  const fresh = notes.filter(p => p.note_at && Date.now() - new Date(p.note_at) < 864e5);
+  const ids = fresh.map(p => parse(p.note_song).id).filter(Boolean);
+  const songs = ids.length ? await itunes(`lookup?id=${ids.join()}&country=IN`).catch(() => []) : [];
+  fresh.forEach(p => {
+    const v = parse(p.note_song), t = songs.find(x => x.trackId === v.id), el = app.querySelector(`.bar [data-uid="${p.id}"] small`);
+    if (!el) return;
+    const [bg, fg] = NB[v.theme] || NB[0];
+    el.className = "nbub"; el.style.setProperty("--nb", bg); el.style.setProperty("--nf", fg);
+    el.innerHTML = (t ? `<b>♫ ${esc(t.trackName)}</b><span>${esc(t.artistName)}</span>` : "") + (p.note ? `<span>${esc(p.note)}</span>` : "");
+  });
+};
+const note9 = acts.note;
+acts.note = async b => {
+  await note9(b);
+  const btn = $('.full [data-act="play"]');
+  if (btn) await acts.play(btn).catch(() => say("Tap ▶ to play the song."));
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
