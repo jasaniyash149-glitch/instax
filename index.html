@@ -136,6 +136,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}article .car img{flex:0 0 100%;width:100%;margin:8px 0;scroll-snap-align:center;object-fit:cover}
 #story .stk{position:absolute;left:10%;right:10%;top:38%;background:#fff;color:#000;border-radius:18px;padding:14px;text-align:center}.stk button,.stk input{width:100%;background:#eee;color:#000;margin:6px 0 0}
 .online{color:#22a06b;font-size:12px;margin-left:6px}
+.poll button{display:block;width:100%;margin:6px 0 0;padding:8px;text-align:left;background:var(--bg);color:var(--ink);font-size:14px}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -373,14 +374,14 @@ acts.chat = async b => {
 acts.send = async () => {
   const i = $("#text"), body = i.value.trim();
   if (!body) return;
-  const { data } = ok(await db.from("messages").insert({ sender_id: me.id, receiver_id: chatWith, body }).select().single());
+  const { data } = ok(await db.from("messages").insert({ sender_id: me.id, receiver_id: chatWith, body, ...ttl(chatWith) }).select().single());
   i.value = ""; addMsg(data);
 };
 acts.inbox = async () => {
   const data = ok(await db.from("messages").select("*, s:profiles!messages_sender_id_fkey(*), r:profiles!messages_receiver_id_fkey(*)").order("created_at", { ascending: false }).limit(100)).data;
   const seen = new Map();
   data.forEach(m => { const p = m.sender_id === me.id ? m.r : m.s; if (!seen.has(p.id)) seen.set(p.id, [p, m.body]); });
-  app.innerHTML = `<h1>Messages</h1><button data-act="groups">Groups</button>` + ([...seen.values()].map(([p, body]) => `<article class="row" data-act="chat" data-uid="${p.id}">${av(p)}<b>${esc(p.username)}</b><small>${/^(voice|img|vid|reel):/.test(body) ? "Attachment" : esc(body.slice(0, 30))}</small></article>`).join("") || "<p>No messages yet. Open a profile and tap Message.</p>");
+  app.innerHTML = `<h1>Messages</h1><button data-act="groups">Groups</button>` + ([...seen.values()].map(([p, body]) => `<article class="row" data-act="chat" data-uid="${p.id}">${av(p)}<b>${esc(p.username)}</b><small>${/^(voice|img|vid|reel|poll):/.test(body) ? "Attachment" : esc(body.slice(0, 30))}</small></article>`).join("") || "<p>No messages yet. Open a profile and tap Message.</p>");
 };
 acts.share = async b => {
   if (navigator.share) await navigator.share({ url: b.dataset.url }).catch(() => {});
@@ -454,7 +455,7 @@ acts.voice = async b => {
     rec = null; b.textContent = "🎤";
     try {
       const body = "voice:" + await upload(new File(parts, "v." + ext, { type }));
-      const { data } = ok(await db.from(inGroup ? "gm" : "messages").insert({ sender_id: me.id, [inGroup ? "group_id" : "receiver_id"]: to, body }).select().single());
+      const { data } = ok(await db.from(inGroup ? "gm" : "messages").insert({ sender_id: me.id, [inGroup ? "group_id" : "receiver_id"]: to, body, ...(inGroup ? {} : ttl(to)) }).select().single());
       inGroup ? acts.group({ dataset: { uid: to } }) : addMsg(data);
     } catch (e) { say(e.message); }
   };
@@ -801,7 +802,7 @@ bubble = m => {
   return `<div class="m ${m.sender_id === me.id ? "mine" : ""}">${k === "img" ? `<img src="${esc(v)}" alt="Photo">` : k === "vid" ? `<video src="${esc(v)}" controls playsinline></video>` : `<button data-act="openpost" data-id="${+v}">▶ Watch shared post</button>`}${m.sender_id === me.id ? ' <button data-act="unsend">✕</button>' : ""}</div>`;
 };
 acts.openpost = async b => { app.innerHTML = await feed(null, { id: b.dataset.id }) || "<p>This post is not available.</p>"; };
-const send = async (to, body) => ok(await db.from("messages").insert({ sender_id: me.id, receiver_id: to, body }).select().single()).data;
+const send = async (to, body) => ok(await db.from("messages").insert({ sender_id: me.id, receiver_id: to, body, ...ttl(to) }).select().single()).data;
 
 acts.chat = async b => {
   chatWith = b.dataset.uid; listen();
@@ -1886,6 +1887,44 @@ acts.addsticker = async b => {
   sticker = { ...k, q };
   $(".sheet").remove(); say("Sticker added.");
 };
+const ttl = peer => mine_("vanish", []).includes(peer) ? { expires_at: new Date(Date.now() + 864e5).toISOString() } : {};
+const bubble18 = bubble;
+bubble = m => {
+  if (!m.body.startsWith("poll:")) return bubble18(m);
+  let p; try { p = JSON.parse(m.body.slice(5)); } catch { return bubble18(m); }
+  if (!Array.isArray(p.o)) return bubble18(m);
+  return `<div class="m poll ${m.sender_id === me.id ? "mine" : ""}" data-poll="${+m.id}"><b>📊 ${esc(p.q)}</b>${p.o.slice(0, 2).map((o, i) => `<button data-act="vote" data-i="${i}">${esc(o)}<span></span></button>`).join("")}</div>`;
+};
+async function count(box) {
+  const { data } = await db.from("poll_votes").select("choice, user_id").eq("message_id", box.dataset.poll);
+  if (!data) return;
+  box.querySelectorAll('[data-act="vote"]').forEach((b, i) => b.querySelector("span").textContent = ` · ${data.filter(v => v.choice === i).length}${data.some(v => v.choice === i && v.user_id === me.id) ? " ✓" : ""}`);
+}
+new MutationObserver(() => app.querySelectorAll("[data-poll]:not([data-c])").forEach(box => { box.dataset.c = 1; count(box); })).observe(app, { childList: true, subtree: true });
+acts.vote = async b => {
+  const box = b.closest("[data-poll]");
+  ok(await db.from("poll_votes").upsert({ message_id: +box.dataset.poll, user_id: me.id, choice: +b.dataset.i }, { onConflict: "message_id,user_id" }));
+  await count(box);
+};
+acts.newpoll = async () => sheet(`<h1>Poll</h1><input id="pq" maxlength="100" placeholder="Question"><input id="p1" maxlength="30" placeholder="Option 1"><input id="p2" maxlength="30" placeholder="Option 2"><button class="go" data-act="sendpoll">Send</button>`);
+acts.sendpoll = async () => {
+  const q = $("#pq").value.trim(), o = [$("#p1").value.trim(), $("#p2").value.trim()];
+  if (!q || o.some(x => !x)) return say("Fill in every box.");
+  addMsg(await send(chatWith, "poll:" + JSON.stringify({ q, o }))); $(".sheet").remove();
+};
+const chat18 = acts.chat;
+acts.chat = async b => {
+  await chat18(b);
+  $('[data-act="send"]')?.insertAdjacentHTML("beforebegin", '<button data-act="newpoll" aria-label="Poll">📊</button>');
+  if (mine_("vanish", []).includes(chatWith)) $(".chead")?.insertAdjacentHTML("afterend", '<p class="seenr" style="text-align:center">⏳ Your new messages disappear after 24 hours</p>');
+};
+const info18 = acts.info;
+acts.info = async b => {
+  await info18(b);
+  const on = mine_("vanish", []).includes(b.dataset.uid);
+  app.querySelector(".set")?.insertAdjacentHTML("beforeend", `<button data-act="vanish" data-uid="${b.dataset.uid}">⏳ Disappearing messages: ${on ? "On" : "Off"}</button>`);
+};
+acts.vanish = async b => { const id = b.dataset.uid, v = mine_("vanish", []); keepMine("vanish", v.includes(id) ? v.filter(x => x !== id) : [...v, id]); await acts.info(b); };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
