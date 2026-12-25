@@ -121,7 +121,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 #modes{display:flex;justify-content:center;gap:6px;padding:12px 0 20px}#cam #modes button{background:none;color:#aaa;letter-spacing:2px}#cam #modes [aria-pressed=true]{background:none;color:#ffd54a}
 .sbar{display:flex;gap:8px;align-items:center}.sbar input{flex:1;border-radius:30px;margin:0;padding:12px 18px}.sbar button{background:none;margin:0;padding:6px}
 .explore{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:10px -14px}.explore>div{position:relative;aspect-ratio:3/4;background:var(--card);cursor:pointer}
-.explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
+.explore img,.explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
 #offline{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#offline[hidden]{display:none}
 .sug{display:flex;align-items:center;gap:10px;padding:8px 0}.sug .av{width:56px;height:56px;flex:none}.sug .who{flex:1;min-width:0;overflow:hidden;cursor:pointer}.sug button{margin:0}.sug .x2{background:none;display:block;padding:6px}
 .bar [data-act=story] .av,.bar .mystory .av{display:block;width:80px;height:80px;margin:auto;padding:3px;border:3px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(45deg,#fccc00,#fc6a00,#ff0069,#d300c5) border-box;object-fit:cover}
@@ -137,6 +137,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 #story .stk{position:absolute;left:10%;right:10%;top:38%;background:#fff;color:#000;border-radius:18px;padding:14px;text-align:center}.stk button,.stk input{width:100%;background:#eee;color:#000;margin:6px 0 0}
 .online{color:#22a06b;font-size:12px;margin-left:6px}
 .poll button{display:block;width:100%;margin:6px 0 0;padding:8px;text-align:left;background:var(--bg);color:var(--ink);font-size:14px}
+#rmx canvas{width:100%;max-height:70vh;object-fit:contain;background:#000}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -1925,6 +1926,99 @@ acts.info = async b => {
   app.querySelector(".set")?.insertAdjacentHTML("beforeend", `<button data-act="vanish" data-uid="${b.dataset.uid}">⏳ Disappearing messages: ${on ? "On" : "Off"}</button>`);
 };
 acts.vanish = async b => { const id = b.dataset.uid, v = mine_("vanish", []); keepMine("vanish", v.includes(id) ? v.filter(x => x !== id) : [...v, id]); await acts.info(b); };
+let cover = null, remixOf = null, live = null;
+const camera19 = camera;
+camera = async () => { cover = null; remixOf = null; await camera19(); };
+const preview19 = preview;
+preview = f => {
+  preview19(f); cover = null;
+  if (mode === "reel") $('[data-act="shareshot"]')?.insertAdjacentHTML("beforebegin", '<button data-act="setcover">🖼 Use this frame as cover</button>');
+};
+acts.setcover = async () => {
+  const v = $("#cam video");
+  if (!v?.videoWidth) return say("Play the video first.");
+  const c = canvas(v.videoWidth, v.videoHeight); c.getContext("2d").drawImage(v, 0, 0);
+  cover = await new Promise(r => c.toBlob(r, "image/jpeg", .85)); say("Cover selected.");
+};
+const shot19 = acts.shareshot;
+acts.shareshot = async b => {
+  if (mode !== "reel") return shot19(b);
+  say("Uploading…");
+  const row = { user_id: me.id, media_url: await upload(shot), is_video: true, caption: $("#cap").value, location: $("#loc").value.trim() };
+  if (cover) row.cover = await upload(new File([cover], "c.jpg", { type: "image/jpeg" }));
+  if (remixOf) row.remix_of = remixOf;
+  ok(await db.from("posts").insert(row)); say("Shared."); go("reels");
+};
+function stopLive() {
+  if (!live) return;
+  const l = live; live = null;
+  cancelAnimationFrame(l.frame); if (l.rec?.state === "recording") l.rec.stop();
+  l.stream.getTracks().forEach(t => t.stop()); l.src.pause(); l.ctx.close();
+}
+new MutationObserver(() => { if (live && !$("#rmx")) stopLive(); }).observe(app, { childList: true, subtree: true });
+acts.remix = async b => {
+  const id = postId(b), side = b.dataset.side === "1";
+  const p = ok(await db.from("posts").select("media_url, user_id, author:profiles!posts_user_id_fkey(is_private)").eq("id", id).single()).data;
+  if (p.author.is_private && p.user_id !== me.id) return say("Reels from private accounts can't be reused.");
+  document.querySelectorAll("video").forEach(v => v.pause());
+  full(`<button data-act="closefull">✕</button><div id="rmx"><p>${side ? "Remix" : "Use audio"}: use earphones for clean sound.</p><canvas width="720" height="${side ? 640 : 1280}"></canvas><button class="go" data-act="rmxgo">Start recording</button></div>`);
+  const src = Object.assign(document.createElement("video"), { crossOrigin: "anonymous", playsInline: true, preload: "auto", src: p.media_url });
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+  const self = Object.assign(document.createElement("video"), { muted: true, playsInline: true, srcObject: stream });
+  await self.play();
+  const ctx = new AudioContext(), out = ctx.createMediaStreamDestination(), sound = ctx.createMediaElementSource(src);
+  sound.connect(out); sound.connect(ctx.destination);
+  if (side) ctx.createMediaStreamSource(stream).connect(out);
+  const c = $("#rmx canvas");
+  live = { src, stream, ctx, out, c, id };
+  if (!c) return stopLive();
+  const g = c.getContext("2d");
+  const fit = (v, x, w, h) => { if (!v.videoWidth) return; const k = Math.max(w / v.videoWidth, h / v.videoHeight), sw = w / k, sh = h / k; g.drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, x, 0, w, h); };
+  const draw = () => { if (!live) return; if (side) { fit(src, 0, 360, 640); fit(self, 360, 360, 640); } else fit(self, 0, 720, 1280); live.frame = requestAnimationFrame(draw); };
+  draw();
+};
+acts.rmxgo = async b => {
+  if (!live) return say("Camera is not ready.");
+  if (live.rec) { live.rec.stop(); return; }
+  const l = live, parts = [];
+  l.rec = new MediaRecorder(new MediaStream([...l.c.captureStream(30).getVideoTracks(), ...l.out.stream.getAudioTracks()]), { videoBitsPerSecond: 2500000 });
+  l.rec.ondataavailable = e => parts.push(e.data);
+  l.rec.onstop = () => {
+    if (!$("#rmx")) return;
+    const type = l.rec.mimeType.split(";")[0], from = l.id;
+    stopLive(); $(".full").remove(); mode = "reel"; preview(new File(parts, "r." + type.split("/")[1], { type })); remixOf = from;
+  };
+  await l.ctx.resume(); await l.src.play(); l.rec.start(); b.textContent = "⏹ Stop";
+  const end = () => l.rec.state === "recording" && l.rec.stop();
+  l.src.onended = end; setTimeout(end, 60000);
+};
+new MutationObserver(() => {
+  app.querySelectorAll(".reels article[data-id] .acts:not([data-rm])").forEach(a => {
+    a.dataset.rm = 1;
+    a.insertAdjacentHTML("beforeend", '<button data-act="remix" data-side="1" aria-label="Remix">🎬</button><button data-act="remix" data-side="0" aria-label="Use audio">🎵</button>');
+  });
+}).observe(app, { childList: true, subtree: true });
+let coverTimer;
+new MutationObserver(() => {
+  clearTimeout(coverTimer);
+  coverTimer = setTimeout(async () => {
+    const found_ = [...app.querySelectorAll("article[data-id] > video, .grid > video[data-post], .explore [data-id] > video")].filter(v => !v.dataset.cv);
+    const idOf = v => +(v.dataset.post || v.parentElement.dataset.id);
+    const list = found_.filter(v => idOf(v));
+    if (!list.length) return;
+    list.forEach(v => v.dataset.cv = 1);
+    const { data } = await db.from("posts").select("id, cover, remix_of").in("id", list.map(idOf));
+    list.forEach(v => {
+      const x = data?.find(y => y.id === idOf(v));
+      if (x?.remix_of && v.matches("article > video")) v.insertAdjacentHTML("afterend", `<small>🎬 <span class="tag" data-post="${+x.remix_of}">Made with another reel</span></small>`);
+      if (!x?.cover) return;
+      if (v.matches("article > video")) { v.poster = x.cover; return; }
+      const img = Object.assign(document.createElement("img"), { src: x.cover, alt: "" });
+      if (v.dataset.post) img.dataset.post = v.dataset.post;
+      v.replaceWith(img);
+    });
+  }, 300);
+}).observe(app, { childList: true, subtree: true });
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
