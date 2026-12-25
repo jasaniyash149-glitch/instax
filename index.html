@@ -138,6 +138,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .online{color:#22a06b;font-size:12px;margin-left:6px}
 .poll button{display:block;width:100%;margin:6px 0 0;padding:8px;text-align:left;background:var(--bg);color:var(--ink);font-size:14px}
 #rmx canvas{width:100%;max-height:70vh;object-fit:contain;background:#000}
+.nt{display:flex;gap:10px;align-items:center;padding:9px 0}.nt .av{width:50px;height:50px;flex:none}.nt .what{flex:1;min-width:0;overflow-wrap:anywhere}.nt .th{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.nt button{margin:0;flex:none}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -860,7 +861,7 @@ new MutationObserver(async () => {
   if (me && keptFor !== me.id) { keptFor = me.id; kept = new Set((await db.from("saves").select("post_id")).data?.map(x => x.post_id)); }
   paintKept();
   const v = app.querySelector(".reels video");
-  if (v && !v.dataset.auto) { v.dataset.auto = 1; v.autoplay = true; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+  if (v && !v.dataset.auto) { v.dataset.auto = 1; v.autoplay = true; v.play().catch(() => { v.muted = true; v.dataset.blocked = 1; v.play().catch(() => {}); }); }
 }).observe(app, { childList: true, subtree: true });
 const keep0 = acts.keep;
 acts.keep = async b => { await keep0(b); const id = postId(b); kept.has(id) ? kept.delete(id) : kept.add(id); paintKept(); };
@@ -1838,12 +1839,12 @@ acts.stats = async b => {
 const auto = new IntersectionObserver(es => es.forEach(e => {
   const v = e.target;
   if (!e.isIntersecting) return v.pause();
-  if (!$("#story")) v.play().catch(() => {});
+  if (!$("#story")) v.play().catch(() => { v.muted = true; v.dataset.blocked = 1; v.play().catch(() => {}); });
 }), { threshold: .6 });
 new MutationObserver(() => {
   app.querySelectorAll("article[data-id] video:not([data-a])").forEach(v => {
     if (v.closest(".reels")) return;
-    v.dataset.a = 1; v.muted = true; v.loop = true; v.playsInline = true; auto.observe(v);
+    v.dataset.a = 1; v.muted = false; v.loop = true; v.playsInline = true; auto.observe(v);
   });
 }).observe(app, { childList: true, subtree: true });
 const home16 = views.home;
@@ -2043,6 +2044,45 @@ views.home = async () => {
   if (pushed !== me.id) { pushed = me.id; subscribePush().catch(() => {}); }
   if (window.Notification && Notification.permission === "default")
     app.querySelector(".logo")?.insertAdjacentHTML("afterend", '<button class="go" data-act="allow" style="width:100%">🔔 Turn on notifications</button>');
+};
+document.addEventListener("click", e => {
+  document.querySelectorAll("article video[data-a], .reels video").forEach(v => { if (v.dataset.blocked && v !== e.target && !v.paused) { v.muted = false; delete v.dataset.blocked; } });
+});
+const ago = at => { if (!at) return ""; const m = Math.max(1, Math.floor((Date.now() - new Date(at)) / 6e4)); return m < 60 ? m + "m" : m < 1440 ? Math.floor(m / 60) + "h" : Math.floor(m / 1440) + "d"; };
+const when = at => { if (!at) return "Earlier"; const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5); return days <= 0 ? "Today" : days === 1 ? "Yesterday" : days <= 7 ? "Last 7 days" : "Earlier"; };
+acts.notif = async () => {
+  const meName = ok(await db.from("profiles").select("username").eq("id", me.id).single()).data.username;
+  const post = "posts!inner(user_id, media_url, is_video)";
+  const [f, l, c, t] = await Promise.all([
+    db.from("follows").select("*, who:profiles!follows_follower_id_fkey(*)").eq("following_id", me.id).limit(40),
+    db.from("post_likes").select(`*, who:profiles(*), ${post}`).eq("posts.user_id", me.id).neq("user_id", me.id).limit(60),
+    db.from("comments").select(`*, who:profiles(*), ${post}`).eq("posts.user_id", me.id).neq("user_id", me.id).order("created_at", { ascending: false }).limit(30),
+    db.from("comments").select(`*, who:profiles(*), ${post}`).ilike("body", `%@${meName.replace(/_/g, "\\_")}%`).neq("user_id", me.id).order("created_at", { ascending: false }).limit(20)]);
+  const name = p => `<b>${esc(p.username)}</b>`;
+  const items = [], requests = [];
+  ok(f).data.forEach(x => (x.accepted ? items : requests).push({ at: x.created_at, p: x.who, uid: x.follower_id, text: `${name(x.who)} started following you.`, message: true }));
+  const likes = new Map();
+  ok(l).data.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || ""))).forEach(x => likes.has(x.post_id) ? likes.get(x.post_id).push(x) : likes.set(x.post_id, [x]));
+  likes.forEach((g, id) => {
+    const names = g.slice(0, 2).map(x => name(x.who)).join(", ") + (g.length > 2 ? ` and ${g.length - 2} other${g.length > 3 ? "s" : ""}` : "");
+    items.push({ at: g[0].created_at, p: g[0].who, post: id, media: g[0].posts, text: `${names} liked your post.` });
+  });
+  const seen = new Set();
+  [...ok(t).data.map(x => [x, "mentioned you in a comment"]), ...ok(c).data.map(x => [x, "commented"])].forEach(([x, verb]) => {
+    if (seen.has(x.id)) return;
+    seen.add(x.id);
+    items.push({ at: x.created_at, p: x.who, post: x.post_id, media: x.posts, text: `${name(x.who)} ${verb}: ${tags(x.body)}` });
+  });
+  items.sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+  const thumb = m => !m ? "" : m.is_video ? `<video class="th" src="${esc(m.media_url)}#t=0.1" preload="metadata" muted></video>` : `<img class="th" src="${esc(m.media_url)}" alt="">`;
+  const row = x => `<div class="nt" ${x.post ? `data-post="${x.post}"` : `data-user="${x.uid}"`}>${av(x.p)}<div class="what">${x.text} <small>${ago(x.at)}</small></div>${x.message ? `<button data-act="chat" data-uid="${x.uid}">Message</button>` : thumb(x.media)}</div>`;
+  let group = "";
+  const html = items.map(x => { const g = when(x.at), head = g === group ? "" : `<h1>${g}</h1>`; group = g; return head + row(x); }).join("");
+  app.innerHTML = `<div class="ph"><button data-go="home" aria-label="Back">←</button><h1>Notifications</h1><span></span></div>
+  ${window.Notification && Notification.permission !== "granted" ? '<button class="go" data-act="allow">Turn on phone notifications</button>' : ""}
+  ${requests.map(x => `<article class="row">${av(x.p)}<span>${name(x.p)} wants to follow you</span><button data-act="answer" data-uid="${x.uid}" data-yes="1">Accept</button><button data-act="answer" data-uid="${x.uid}">Decline</button></article>`).join("")}
+  ${html || "<p>Nothing yet.</p>"}`;
+  await badges(); store.set(`seen:${me.id}`, activity); await badges();
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
