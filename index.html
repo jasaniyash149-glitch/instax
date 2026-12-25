@@ -303,7 +303,7 @@ views.home = async () => {
   chatWith = null; listen();
   await home0();
   const f = ok(await db.from("follows").select("following_id").eq("follower_id", me.id)).data;
-  const st = ok(await db.from("stories").select("*, author:profiles(*)").in("user_id", [me.id, ...f.map(x => x.following_id)]).order("created_at")).data;
+  const st = ok(await db.from("stories").select("*, author:profiles!stories_user_id_fkey(*)").in("user_id", [me.id, ...f.map(x => x.following_id)]).order("created_at")).data;
   const by = new Map(st.map(x => [x.user_id, x.author]));
   app.querySelector(".logo").insertAdjacentHTML("afterbegin", `<span class="top"><button data-go="create" aria-label="New post">➕</button><button data-act="notif" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21C5 15 3 12 3 8.500C3 4 9 2 12 7c3-5 9-3 9 1.500 0 3.500-2 6.500-9 12.500z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M22 3L2 10l8 3 3 8zM10 13L22 3"/></svg></button></span>`);
   app.querySelector(".logo").insertAdjacentHTML("afterend", `
