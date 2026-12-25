@@ -2019,6 +2019,31 @@ new MutationObserver(() => {
     });
   }, 300);
 }).observe(app, { childList: true, subtree: true });
+const VAPID = "BEUL_cFHBV34yy7GTMrCdwAplmBFOxU9sSIxAFjh3OmlOfIfs-xQTlh_np1lph5RyhM56B2BkYOpd72D1ydjKtA";
+async function subscribePush() {
+  if (!me || window.Notification?.permission !== "granted" || !("PushManager" in window)) return;
+  const reg = await navigator.serviceWorker.ready;
+  const key = Uint8Array.from(atob(VAPID.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+  const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const { error } = await db.rpc("save_push", { s: sub.toJSON() });
+  if (error) say("Phone notifications are not set up yet: " + error.message);
+}
+const allow20 = acts.allow;
+acts.allow = async b => { await allow20(b); await subscribePush(); };
+const logout20 = acts.logout;
+acts.logout = async b => {
+  const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
+  if (sub) await db.from("push_subs").delete().eq("endpoint", sub.endpoint);
+  await logout20(b);
+};
+let pushed;
+const home20 = views.home;
+views.home = async () => {
+  await home20();
+  if (pushed !== me.id) { pushed = me.id; subscribePush().catch(() => {}); }
+  if (window.Notification && Notification.permission === "default")
+    app.querySelector(".logo")?.insertAdjacentHTML("afterend", '<button class="go" data-act="allow" style="width:100%">🔔 Turn on notifications</button>');
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
