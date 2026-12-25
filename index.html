@@ -106,10 +106,40 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .logo{position:relative;text-align:center}.logo .top{float:none}.logo .top button{position:absolute;top:0}.logo .top [data-go=create]{left:10px}.logo .top [data-act=notif]{right:10px}.logo .top [data-act=inbox]{display:none}
 .set h2{font-size:14px;color:var(--mute);margin:0 -14px;padding:14px 14px 4px;border-top:8px solid var(--card)}.set button small{float:right}.nolikes [data-act=like] span{display:none}
 .set button[hidden]{display:none}
+#nav{padding:6px 6px calc(8px + env(safe-area-inset-bottom,0px));border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
+#nav button{padding:10px 0!important;border-radius:28px;color:var(--ink)!important}#nav button::after{content:none}#nav button[aria-current]{background:var(--card)!important}
+#nav svg{width:30px;height:30px;stroke-linecap:round;stroke-linejoin:round}#nav img{width:32px;height:32px}
+.pill{bottom:70px}body{padding-bottom:86px}.reels{height:calc(100vh - 90px)}
+.bar .nbub{display:block;width:92px;overflow:hidden;white-space:nowrap;border-radius:14px;padding:5px 6px;margin-bottom:4px;box-shadow:0 2px 10px #0003;background:var(--nb);color:var(--nf);font-size:12px}
+.nbub b{display:inline-block;animation:run 6s linear infinite}.nbub span{display:block;overflow:hidden;text-overflow:ellipsis;opacity:.8}@keyframes run{from{transform:translateX(40%)}to{transform:translateX(-100%)}}
+.vc{color:var(--mute);font-size:12px}.reels .vc{position:absolute;left:0;bottom:48px;z-index:2;color:#fff;text-shadow:0 0 4px #000}
+#story .seen{position:absolute;left:12px;bottom:16px;background:#0009;color:#fff}
+#dock{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center;padding:14px 10px 4px}
+#dock label,#dock>[data-act=flip]{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;margin:0;font-size:22px}
+#cam #dock [data-act=snap]{width:78px;height:78px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 4px #000,0 0 0 8px #fff;padding:0;font-size:0;touch-action:none;user-select:none}
+#cam #dock [data-act=snap].rec{background:#ff3040;border-radius:22px}#dock [data-act=record]{display:none}
+#modes{display:flex;justify-content:center;gap:6px;padding:12px 0 20px}#cam #modes button{background:none;color:#aaa;letter-spacing:2px}#cam #modes [aria-pressed=true]{background:none;color:#ffd54a}
+.sbar{display:flex;gap:8px;align-items:center}.sbar input{flex:1;border-radius:30px;margin:0;padding:12px 18px}.sbar button{background:none;margin:0;padding:6px}
+.explore{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:10px -14px}.explore>div{position:relative;aspect-ratio:3/4;background:var(--card);cursor:pointer}
+.explore video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}.explore span{position:absolute;left:8px;bottom:6px;color:#fff;font-weight:600;text-shadow:0 0 4px #000}
+#offline{position:fixed;inset:0;z-index:50;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}#offline[hidden]{display:none}
+.sug{display:flex;align-items:center;gap:10px;padding:8px 0}.sug .av{width:56px;height:56px;flex:none}.sug .who{flex:1;min-width:0;overflow:hidden;cursor:pointer}.sug button{margin:0}.sug .x2{background:none;display:block;padding:6px}
+.bar [data-act=story] .av,.bar .mystory .av{display:block;width:80px;height:80px;margin:auto;padding:3px;border:3px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(45deg,#fccc00,#fc6a00,#ff0069,#d300c5) border-box;object-fit:cover}
+.bar [data-act=story],.bar .mystory{position:relative;text-align:center;font-size:12px;flex:none}.bar label.mystory .av{background:var(--card);border-color:transparent}
+.plus{position:absolute;right:0;top:54px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);border:2px solid var(--bg);font:700 18px/22px sans-serif;text-align:center;padding:0;margin:0}
+.rtabs{display:flex;align-items:center;gap:18px;background:#000;color:#fff;margin:-10px -14px 0;padding:8px 14px}.rtabs button{background:none;color:#999;margin:0;padding:4px;font-size:20px;font-weight:800}.rtabs [aria-pressed=true]{color:#fff}.rtabs .av{width:26px;height:26px;margin-left:-8px;display:inline-block;vertical-align:middle}
+.rtabs~.reels{height:calc(100vh - 134px);background:#000}.by{position:absolute;left:14px;top:8px;z-index:2;color:#fff;text-shadow:0 0 4px #000}
+#back{display:block;background:none;margin:0;padding:4px 0 8px;font-size:16px}#back[hidden]{display:none}
+.m .fw{opacity:.6}.tags{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.tags button{flex:none;margin:0}.grid>.pinned{outline:3px solid #0095f6;outline-offset:-3px}
+.hl{display:flex;gap:12px;overflow-x:auto;padding:10px 0}.hl div{flex:none;text-align:center;font-size:12px;cursor:pointer}.hl img,.hl video,.hl span{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--line);font-size:26px}
+.seenr{text-align:right;color:var(--mute);font-size:12px}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}article .car img{flex:0 0 100%;width:100%;margin:8px 0;scroll-snap-align:center;object-fit:cover}
+#story .stk{position:absolute;left:10%;right:10%;top:38%;background:#fff;color:#000;border-radius:18px;padding:14px;text-align:center}.stk button,.stk input{width:100%;background:#eee;color:#000;margin:6px 0 0}
+.online{color:#22a06b;font-size:12px;margin-left:6px}
 </style></head><body>
 <div id="msg" role="status"></div>
-<main id="app">Loading…</main>
-<nav id="nav" hidden><button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg></button><button data-go="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M22 3L2 10l8 3 3 8zM10 13L22 3"/></svg></button><button data-go="search" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5"/></svg></button><button data-go="me" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></nav>
+<button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
+<nav id="nav" hidden><button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5C3 10 4 9 12 3c8 6 9 7 9 8.500V19a2 2 0 01-2 2h-3.500v-5a3.500 3.500 0 00-7 0v5H5a2 2 0 01-2-2z"/></svg></button><button data-go="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><path d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM10 9v6l5-3z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M3 4h18l-9 17-2.500-7.500zM9.500 13.500L15 9"/></svg></button><button data-go="search" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 100 15 7.500 7.500 0 000-15zM16 16l5 5"/></svg></button><button data-go="me" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // Paste your values from Supabase > Project Settings > API
@@ -273,7 +303,7 @@ views.home = async () => {
   chatWith = null; listen();
   await home0();
   const f = ok(await db.from("follows").select("following_id").eq("follower_id", me.id)).data;
-  const st = ok(await db.from("stories").select("*, author:profiles(*)").in("user_id", [me.id, ...f.map(x => x.following_id)]).order("created_at")).data;
+  const st = ok(await db.from("stories").select("*, author:profiles!stories_user_id_fkey(*)").in("user_id", [me.id, ...f.map(x => x.following_id)]).order("created_at")).data;
   const by = new Map(st.map(x => [x.user_id, x.author]));
   app.querySelector(".logo").insertAdjacentHTML("afterbegin", `<span class="top"><button data-go="create" aria-label="New post">➕</button><button data-act="notif" aria-label="Notifications"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21C5 15 3 12 3 8.500C3 4 9 2 12 7c3-5 9-3 9 1.500 0 3.500-2 6.500-9 12.500z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg class="ic" viewBox="0 0 24 24"><path d="M22 3L2 10l8 3 3 8zM10 13L22 3"/></svg></button></span>`);
   app.querySelector(".logo").insertAdjacentHTML("afterend", `
@@ -299,7 +329,7 @@ acts.story = async b => {
     const x = list[i++];
     if (!x) return box.remove();
     box.innerHTML = x.is_video ? `<video src="${esc(x.media_url)}" autoplay playsinline></video>` : `<img src="${esc(x.media_url)}" alt="Story">`;
-    if (x.is_video) box.firstChild.onended = next; else t = setTimeout(next, 5000);
+    if (x.is_video) box.firstChild.onended = next; else t = setTimeout(next, x.sticker ? 30000 : 5000);
   };
   box.onclick = next; next();
   const owner = b.dataset.uid;
@@ -593,7 +623,11 @@ acts.allow = async b => {
   if (await Notification.requestPermission() === "granted") { b.remove(); ping("Notifications are on."); }
   else say("Notifications are blocked in Chrome site settings.");
 };
-document.addEventListener("click", e => { if (e.target.matches(".reels video") && e.target.muted) e.target.muted = false; });
+document.addEventListener("click", e => {
+  const v = e.target;
+  if (!v.matches(".reels video")) return;
+  if (v.muted) { v.muted = false; v.play().catch(() => {}); } else v.paused ? v.play().catch(() => {}) : v.pause();
+});
 const thumbs = posts => `<div class="grid">${posts.map(x => x.is_video ? `<video data-post="${x.id}" src="${esc(x.media_url)}#t=0.1" preload="metadata" muted></video>` : `<img data-post="${x.id}" src="${esc(x.media_url)}" alt="Open post" loading="lazy">`).join("")}</div>`;
 const userPosts = async (id, video) => {
   let q = db.from("posts").select("id,media_url,is_video").eq("user_id", id).order("created_at", { ascending: false });
@@ -841,7 +875,7 @@ const profile3 = profile;
 profile = async id => {
   await profile3(id);
   const { data } = await db.from("profiles").select("links,song").eq("id", id).single();
-  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p>🔗 <a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(x.slice(8, 45))}</a></p>`).join("") + spot(data.song));
+  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p>🔗 <a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(linkName(x))}</a></p>`).join("") + spot(data.song));
 };
 const edit0 = acts.edit;
 acts.edit = async b => {
@@ -1150,6 +1184,708 @@ acts.perms = async () => {
 };
 const PAGES = { help: ["Help", "Tap + to post. Open a profile to follow or message. If something looks old, refresh the page. Report a post with the flag icon."], privacy: ["Privacy", "Your account data is stored in Supabase. Photo and video links can be opened by anyone who has the link, even for private accounts. Block people from their profile."], about: ["About", "InstaX is a social app made by Yash."] };
 acts.page = async b => { const [t, x] = PAGES[b.dataset.k]; app.innerHTML = top_(t) + `<p>${x}</p>`; };
+let current;
+function playVisible(force) {
+  const box = app.querySelector(".reels");
+  if (!box || $("#story")) return;
+  const mid = box.getBoundingClientRect().top + box.clientHeight / 2;
+  const vids = [...box.querySelectorAll("video")];
+  const v = vids.find(x => { const r = x.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || vids[0];
+  if (!v || (v === current && !force)) return;
+  current = v;
+  vids.forEach(x => x !== v && x.pause());
+  v.play().catch(() => { v.muted = true; v.play().catch(() => {}); say("Tap the video for sound."); });
+}
+new MutationObserver(() => {
+  app.querySelectorAll(".reels video:not([data-r])").forEach(v => { v.dataset.r = 1; v.controls = false; v.loop = true; v.playsInline = true; v.preload = "auto"; v.addEventListener("loadeddata", () => v === current && v.paused && playVisible(true)); });
+  playVisible();
+}).observe(app, { childList: true, subtree: true });
+document.addEventListener("scroll", () => playVisible(), true);
+
+const inbox9 = acts.inbox;
+acts.inbox = async b => {
+  await inbox9(b);
+  mark(""); $('#nav [data-act="inbox"]').setAttribute("aria-current", "page");
+  const fresh = notes.filter(p => p.note_at && Date.now() - new Date(p.note_at) < 864e5);
+  const ids = fresh.map(p => parse(p.note_song).id).filter(Boolean);
+  const songs = ids.length ? await itunes(`lookup?id=${ids.join()}&country=IN`).catch(() => []) : [];
+  fresh.forEach(p => {
+    const v = parse(p.note_song), t = songs.find(x => x.trackId === v.id), el = app.querySelector(`.bar [data-uid="${p.id}"] small`);
+    if (!el) return;
+    const [bg, fg] = NB[v.theme] || NB[0];
+    el.className = "nbub"; el.style.setProperty("--nb", bg); el.style.setProperty("--nf", fg);
+    el.innerHTML = (t ? `<b>♫ ${esc(t.trackName)}</b><span>${esc(t.artistName)}</span>` : "") + (p.note ? `<span>${esc(p.note)}</span>` : "");
+  });
+};
+const note9 = acts.note;
+acts.note = async b => {
+  await note9(b);
+  const btn = $('.full [data-act="play"]');
+  if (btn) await acts.play(btn).catch(() => say("Tap ▶ to play the song."));
+};
+const see = (kind, id) => db.from("views").upsert({ kind, item_id: +id, viewer_id: me.id }, { onConflict: "kind,item_id,viewer_id", ignoreDuplicates: true }).then(() => {});
+const watcher = new IntersectionObserver(es => es.forEach(e => {
+  if (!e.isIntersecting || !me) return;
+  see("post", e.target.closest("article").dataset.id); watcher.unobserve(e.target);
+}), { threshold: .6 });
+let vcTimer;
+new MutationObserver(() => {
+  clearTimeout(vcTimer);
+  vcTimer = setTimeout(async () => {
+    const list = [...app.querySelectorAll("article[data-id]:not([data-vc])")].filter(a => +a.dataset.id);
+    if (!list.length || !me) return;
+    list.forEach(a => { a.dataset.vc = 1; const m = a.querySelector(":scope > img:not(.av), :scope > video"); if (m) watcher.observe(m); });
+    const { data, error } = await db.rpc("view_counts", { ids: list.map(a => +a.dataset.id) });
+    if (error) return say("Views not working: " + error.message);
+    list.forEach(a => a.querySelector(".acts")?.insertAdjacentHTML("beforebegin", `<p class="vc">👁 ${data.find(x => x.item_id === +a.dataset.id)?.n || 0} views</p>`));
+  }, 300);
+}).observe(app, { childList: true, subtree: true });
+
+const story9 = acts.story;
+acts.story = async b => {
+  const owner = b.dataset.uid;
+  const list = ok(await db.from("stories").select("id,media_url").eq("user_id", owner)).data;
+  await story9(b);
+  const box = $("#story");
+  if (!box) return;
+  let last;
+  const tick = async () => {
+    const media = box.querySelector(":scope > img, :scope > video");
+    const x = list.find(y => y.media_url === media?.getAttribute("src"));
+    if (!x || x.id === last) return;
+    last = x.id;
+    if (owner !== me.id) return see("story", x.id);
+    const { data } = await db.from("views").select("viewer_id, who:profiles(username)").eq("kind", "story").eq("item_id", x.id);
+    const seen = (data || []).filter(v => v.viewer_id !== me.id);
+    if (last !== x.id) return;
+    box.querySelector(".seen")?.remove();
+    const tag = document.createElement("button"); tag.className = "seen"; tag.textContent = `👁 ${seen.length} views`;
+    tag.onclick = e => { e.stopPropagation(); say(seen.map(v => v.who.username).join(", ") || "No views yet."); };
+    box.append(tag);
+  };
+  new MutationObserver(tick).observe(box, { childList: true });
+  await tick();
+};
+
+const camera9 = camera;
+camera = async () => {
+  const done = camera9();
+  const c = $("#cam"), gal = c?.querySelector("label"), snap = c?.querySelector('[data-act="snap"]');
+  if (gal && snap) {
+    const dock = gal.parentElement, modes = document.createElement("div");
+    dock.className = ""; dock.id = "dock"; modes.id = "modes";
+    gal.firstChild.textContent = "🖼"; snap.textContent = ""; snap.setAttribute("aria-label", "Tap for photo, hold for video");
+    dock.insertBefore(snap, dock.children[1]);
+    dock.insertAdjacentHTML("beforeend", `<button data-act="flip" aria-label="Flip camera">🔄</button>`);
+    c.querySelectorAll('[data-act="mode"]').forEach(x => modes.append(x));
+    c.append(modes);
+    let hold, long = false;
+    const up = () => { clearTimeout(hold); if (long && vrec?.state === "recording") vrec.stop(); snap.classList.remove("rec"); };
+    snap.onpointerdown = e => {
+      snap.setPointerCapture(e.pointerId); long = false;
+      hold = setTimeout(async () => { if (vrec?.state === "recording") return; long = true; snap.classList.add("rec"); await acts.record(c.querySelector('[data-act="record"]')); }, 400);
+    };
+    snap.onpointerup = snap.onpointercancel = up;
+    snap.oncontextmenu = e => e.preventDefault();
+    snap.addEventListener("click", e => { if (long) { e.stopPropagation(); long = false; } });
+  }
+  await done;
+  $('#tools [data-act="flip"]')?.remove();
+};
+const snap9 = acts.snap;
+acts.snap = async b => vrec?.state === "recording" ? vrec.stop() : snap9(b);
+const reelGrid = async q => {
+  let query = db.from("posts").select("id,media_url").eq("is_video", true).order("created_at", { ascending: false }).limit(30);
+  if (q) query = query.ilike("caption", `%${q.replace(/[%_\\]/g, "")}%`);
+  const rows = ok(await query).data;
+  const { data } = rows.length ? await db.rpc("view_counts", { ids: rows.map(r => r.id) }) : { data: [] };
+  const all = q ? rows : [...rows, ...[1, 2, 3].map(n => ({ id: "demo" + n, media_url: `demo${n}.mp4` }))];
+  return all.map(r => `<div data-act="openreel" data-id="${r.id}"><video src="${esc(r.media_url)}#t=0.5" preload="metadata" muted playsinline></video>${+r.id && data ? `<span>👁 ${data.find(x => x.item_id === r.id)?.n || 0}</span>` : ""}</div>`).join("") || "<p>No reels found.</p>";
+};
+views.search = async () => {
+  mark("search");
+  app.innerHTML = `<div class="sbar"><input id="q" type="search" placeholder="Search"><button data-act="saved" aria-label="Saved"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg></button></div><div id="res"></div><div class="explore" id="ex">${await reelGrid("")}</div>`;
+  let timer;
+  $("#q").oninput = e => {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      const t = e.target.value.trim().replace(/[%_\\]/g, "");
+      const people = t ? ok(await db.from("profiles").select("*").ilike("username", `%${t}%`).limit(8)).data : [];
+      const grid = await reelGrid(t);
+      if (!$("#ex") || e.target.value.trim().replace(/[%_\\]/g, "") !== t) return;
+      $("#res").innerHTML = people.map(p => `<article class="row" data-user="${p.id}">${av(p)}<b>${esc(p.username)}</b></article>`).join("");
+      $("#ex").innerHTML = grid;
+    }, 350);
+  };
+};
+acts.openreel = async b => {
+  const id = b.dataset.id;
+  mark("reels"); await views.reels();
+  const box = app.querySelector(".reels");
+  const art = id.startsWith("demo") ? box.querySelector(`video[src="${id}.mp4"]`)?.closest("article") : box.querySelector(`article[data-id="${+id}"]`);
+  if (art) box.prepend(art);
+  else box.insertAdjacentHTML("afterbegin", await feed(null, { id }));
+  box.scrollTop = 0; current = null; playVisible(true);
+};
+const SOCIAL = [["ig", "Instagram", "https://instagram.com/", "Instagram username"], ["fb", "Facebook", "https://facebook.com/", "Facebook username or profile link"], ["wa", "WhatsApp", "https://wa.me/", "WhatsApp number with 91 (everyone on InstaX can see it)"]];
+function linkName(x) {
+  if (/^https:\/\/(www\.)?instagram\.com\//i.test(x)) return "📷 Instagram";
+  if (/^https:\/\/(www\.|m\.)?facebook\.com\//i.test(x)) return "📘 Facebook";
+  if (/^https:\/\/wa\.me\//i.test(x)) return "💬 WhatsApp";
+  return x.slice(8, 45);
+}
+const socialOf = url => linkName(url).split(" ")[1];
+const edit9 = acts.edit;
+acts.edit = async b => {
+  await edit9(b);
+  const area = $("#links");
+  if (!area) return;
+  const all = area.value.split(/\s+/).filter(Boolean);
+  area.value = all.filter(x => !SOCIAL.some(c => socialOf(x) === c[1])).join("\n");
+  area.parentElement.insertAdjacentHTML("beforebegin", SOCIAL.map(([k, name, base, hint]) => {
+    const url = all.find(x => socialOf(x) === name) || "";
+    return `<label>${hint}<input id="s_${k}" value="${esc(url.replace(/^https:\/\/[^/]+\//, ""))}"></label>`;
+  }).join(""));
+};
+const saveme9 = acts.saveme;
+acts.saveme = async b => {
+  if ($("#s_ig")) {
+    const made = SOCIAL.map(([k, name, base]) => {
+      let v = $(`#s_${k}`).value.trim();
+      if (!v) return "";
+      if (k === "wa") { v = v.replace(/\D/g, ""); if (v.length === 10) v = "91" + v; return v ? base + v : ""; }
+      if (/^(https?:\/\/)?(www\.|m\.)?(instagram|facebook)\.com\//i.test(v)) return "https://" + v.replace(/^https?:\/\//i, "");
+      return base + encodeURIComponent(v.replace(/^@/, ""));
+    });
+    $("#links").value = [...made, ...$("#links").value.split(/\s+/)].filter(Boolean).join("\n");
+  }
+  await saveme9(b);
+};
+document.body.insertAdjacentHTML("beforeend", `<div id="offline" hidden><h1>No internet connection</h1><p>InstaX needs internet. Turn on mobile data or Wi-Fi.</p></div>`);
+const netCheck = () => {
+  const off = !navigator.onLine;
+  $("#offline").hidden = !off;
+  if (off) { document.querySelectorAll("video, audio").forEach(v => v.pause()); player.pause(); }
+};
+addEventListener("offline", netCheck);
+addEventListener("online", () => { netCheck(); if (me) go("home"); });
+netCheck();
+const nicks = () => mine_("nicks", {});
+function useNicks() {
+  const n = nicks();
+  app.querySelectorAll('article[data-act="chat"][data-uid] > b').forEach(el => { const k = el.parentElement.dataset.uid; if (n[k]) el.textContent = n[k]; });
+  const head = app.querySelector('.chead [data-act="info"]');
+  if (head && n[head.dataset.uid]) { head.querySelector("b").textContent = n[head.dataset.uid]; const h = app.querySelector(".intro h1"); if (h) h.textContent = n[head.dataset.uid]; }
+}
+async function suggestions() {
+  const [f, b] = await Promise.all([db.from("follows").select("following_id").eq("follower_id", me.id), db.from("blocks").select("blocked_id")]);
+  const mineF = ok(f).data.map(x => x.following_id);
+  const skip = new Set([me.id, ...mineF, ...ok(b).data.map(x => x.blocked_id), ...mine_("nosug", [])]);
+  const [m, p] = await Promise.all([db.from("follows").select("following_id").in("follower_id", mineF).eq("accepted", true).limit(500), db.from("profiles").select("*").limit(60)]);
+  const count = {};
+  (m.data || []).forEach(x => count[x.following_id] = (count[x.following_id] || 0) + 1);
+  return ok(p).data.filter(x => !skip.has(x.id)).sort((a, c) => (count[c.id] || 0) - (count[a.id] || 0)).slice(0, 20).map(x => ({ ...x, mutual: count[x.id] || 0 }));
+}
+const inbox10 = acts.inbox;
+acts.inbox = async b => {
+  await inbox10(b);
+  useNicks();
+  const list = await suggestions();
+  if (!app.querySelector(".bar") || app.querySelector(".sughead")) return;
+  app.insertAdjacentHTML("beforeend", `<h1 class="sughead">Accounts to follow</h1>` + (list.map(p => `<div class="sug">${av(p)}<div class="who" data-user="${p.id}"><b>${esc(p.username)}</b><br><small>${p.mutual ? `${p.mutual} mutual${p.mutual > 1 ? "s" : ""}` : "Suggested for you"}</small></div><button class="go" data-act="sfollow" data-uid="${p.id}">Follow</button><button class="x2" data-act="nosug" data-uid="${p.id}" aria-label="Remove">✕</button></div>`).join("") || "<p>No suggestions right now.</p>"));
+};
+acts.sfollow = async b => {
+  const row = { follower_id: me.id, following_id: b.dataset.uid };
+  ok(await db.from("follows").insert(row));
+  const got = ok(await db.from("follows").select("accepted").match(row).single()).data;
+  b.outerHTML = `<button disabled>${got.accepted ? "Following" : "Requested"}</button>`;
+};
+acts.nosug = async b => { keepMine("nosug", [...mine_("nosug", []), b.dataset.uid]); b.closest(".sug").remove(); };
+const chat10 = acts.chat;
+acts.chat = async b => { await chat10(b); useNicks(); };
+const info10 = acts.info;
+acts.info = async b => {
+  await info10(b);
+  const id = b.dataset.uid, name = nicks()[id];
+  if (name) app.querySelector(".intro h1").textContent = name;
+  app.querySelector(".set")?.insertAdjacentHTML("afterbegin", `<button data-act="nick" data-uid="${id}">✏️ Nickname</button>`);
+};
+acts.nick = async b => { sheet(`<h1>Nickname</h1><p>Only you can see it, on this phone.</p><input id="nick" maxlength="30" value="${esc(nicks()[b.dataset.uid])}" placeholder="Leave empty to remove"><button class="go" data-act="savenick" data-uid="${b.dataset.uid}">Save</button>`); };
+acts.savenick = async b => {
+  const n = nicks(), v = $("#nick").value.trim();
+  if (v) n[b.dataset.uid] = v; else delete n[b.dataset.uid];
+  keepMine("nicks", n); await acts.chat(b);
+};
+const home10 = views.home;
+views.home = async () => {
+  await home10();
+  const bar = app.querySelector(".bar"), add = bar?.querySelector("label");
+  if (!add) return;
+  const p = ok(await db.from("profiles").select("avatar_url").eq("id", me.id).single()).data;
+  const own = bar.querySelector(`[data-act="story"][data-uid="${me.id}"]`);
+  const plus = '<span class="plus">+</span>';
+  if (own) {
+    bar.prepend(own); add.remove();
+    own.insertAdjacentHTML("beforeend", '<button class="plus" data-act="addstory" aria-label="Add story">+</button>');
+  } else {
+    add.className = "mystory";
+    add.querySelector(".av").outerHTML = av(p);
+    add.querySelector("small").textContent = "Your story";
+    add.insertAdjacentHTML("beforeend", plus);
+  }
+};
+acts.addstory = async () => { mode = "story"; go("create"); };
+
+let tab = "all";
+async function reelTabs() {
+  const box = app.querySelector(".reels");
+  if (!box || app.querySelector(".rtabs")) return;
+  const ids = ok(await db.from("follows").select("following_id").eq("follower_id", me.id).eq("accepted", true).limit(3)).data.map(x => x.following_id);
+  const faces = ids.length ? ok(await db.from("profiles").select("*").in("id", ids)).data : [];
+  if (app.querySelector(".rtabs") || !box.isConnected) return;
+  box.insertAdjacentHTML("beforebegin", `<div class="rtabs"><button data-go="create" aria-label="New reel">+</button><button data-act="rtab" data-t="all" aria-pressed="${tab === "all"}">Reels</button><button data-act="rtab" data-t="friends" aria-pressed="${tab === "friends"}">Friends</button><span>${faces.map(av).join("")}</span></div>`);
+}
+const reels10 = views.reels;
+views.reels = async () => { tab = "all"; await reels10(); await reelTabs(); };
+acts.rtab = async b => {
+  if (b.dataset.t === "all") return views.reels();
+  const { data, error } = await db.rpc("friend_reels");
+  ok({ error });
+  tab = "friends";
+  const html = await Promise.all(data.map(async r => (await feed(null, { id: r.post_id })).replace("</article>", `<small class="by">Watched by ${esc(r.who)}</small></article>`)));
+  app.innerHTML = `<div class="reels">${html.join("") || "<article><p>No reels yet. Friends show up here after you follow each other and they turn on “Share reels I watch”.</p></article>"}</div>`;
+  mark("reels"); current = null; await reelTabs();
+};
+const settings10 = acts.settings;
+acts.settings = async b => {
+  await settings10(b);
+  const { data, error } = await db.from("share_watch").select("user_id");
+  if (error) return;
+  app.querySelector('.set [data-act="privacy"]')?.insertAdjacentHTML("afterend", `<button data-act="watchshare" data-on="${data.length > 0}">👀 Share reels I watch with friends<small>${data.length ? "On" : "Off"} ›</small></button>`);
+};
+acts.watchshare = async b => {
+  ok(b.dataset.on === "true" ? await db.from("share_watch").delete().eq("user_id", me.id) : await db.from("share_watch").insert({ user_id: me.id }));
+  await acts.settings();
+};
+const PAGES_ = ["settings", "edit", "chat", "info", "inbox", "notif", "saved", "people", "activity", "blocked", "words", "perms", "page", "time", "stats", "admin", "groups", "group", "openpost", "openreel", "tag", "chosen", "password"];
+let trail = [{ go: "home" }];
+const showBack = () => { $("#back").hidden = trail.length < 2 || !me || !!app.querySelector(".chead, #cam, .ph [data-act=settings], .ph [data-go=me]"); };
+new MutationObserver(showBack).observe(app, { childList: true });
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act],[data-go],[data-user],[data-post]");
+  if (!b || !me || b.closest("#call, #story")) return;
+  const d = { ...b.dataset };
+  if (!d.go && !d.user && !d.post && !PAGES_.includes(d.act)) return;
+  if (d.go === "create") return;
+  const entry = { ...d, text: d.act === "tag" ? b.textContent : "" };
+  if (JSON.stringify(entry) === JSON.stringify(trail.at(-1))) return;
+  trail.push(entry); if (trail.length > 30) trail.shift();
+  history.pushState({}, "");
+}, true);
+async function replay(x) {
+  const fake = { dataset: x, textContent: x.text };
+  try {
+    if (x.go) go(x.go);
+    else if (x.user) await profile(x.user);
+    else if (x.post) app.innerHTML = await feed(null, { id: x.post });
+    else await acts[x.act](fake);
+  } catch (err) { say(err.message); }
+}
+addEventListener("popstate", () => {
+  if (!me) return;
+  const over = document.querySelector(".full, .sheet, #story");
+  if (over) { over.remove(); history.pushState({}, ""); return; }
+  if (trail.length < 2) return;
+  trail.pop(); replay(trail.at(-1)); setTimeout(showBack, 300);
+});
+$("#back").onclick = () => history.back();
+const btn = (act, text, extra = "") => `<button data-act="${act}" ${extra}>${text}</button>`;
+function extras() {
+  if (!me) return;
+  app.querySelectorAll("article[data-id] .acts:not([data-x])").forEach(a => {
+    a.dataset.x = 1;
+    const art = a.closest("article");
+    if (art.querySelector(":scope > .row[data-user]")?.dataset.user === me.id) a.insertAdjacentHTML("beforeend", btn("editpost", "✏️", 'aria-label="Edit post"') + btn("pinpost", "📌", 'aria-label="Pin post"'));
+    if (app.querySelector(".reels")) a.insertAdjacentHTML("beforeend", btn("speed", "1x", 'aria-label="Video speed"'));
+  });
+  app.querySelectorAll("#chat .m[data-mid]:not([data-x])").forEach(m => { m.dataset.x = 1; m.insertAdjacentHTML("beforeend", btn("forward", "↪", `class="fw" data-mid2="${m.dataset.mid}" aria-label="Forward"`)); });
+}
+new MutationObserver(extras).observe(app, { childList: true, subtree: true });
+acts.speed = async b => { const v = b.closest("article").querySelector("video"), n = v.playbackRate === 1 ? 1.5 : v.playbackRate === 1.5 ? 2 : v.playbackRate === 2 ? .5 : 1; v.playbackRate = n; b.textContent = n + "x"; };
+acts.editpost = async b => {
+  const p = ok(await db.from("posts").select("caption, location").eq("id", postId(b)).single()).data;
+  sheet(`<h1>Edit post</h1><textarea id="ecap" maxlength="2200">${esc(p.caption)}</textarea><input id="eloc" maxlength="60" placeholder="Location" value="${esc(p.location)}">${btn("savepost", "Save", `class="go" data-id="${postId(b)}"`)}`);
+};
+acts.savepost = async b => { ok(await db.from("posts").update({ caption: $("#ecap").value, location: $("#eloc").value.trim() }).eq("id", b.dataset.id)); say("Post updated."); await profile(me.id); };
+acts.pinpost = async b => {
+  const id = postId(b), p = ok(await db.from("posts").select("pinned").eq("id", id).single()).data;
+  ok(await db.from("posts").update({ pinned: !p.pinned }).eq("id", id)); say(p.pinned ? "Unpinned." : "Pinned to your profile.");
+};
+const profile12 = profile;
+profile = async id => {
+  await profile12(id);
+  const { data } = await db.from("posts").select("id").eq("user_id", id).eq("pinned", true);
+  (data || []).forEach(x => { const el = app.querySelector(`.grid [data-post="${x.id}"]`); if (el) { el.classList.add("pinned"); el.parentElement.prepend(el); } });
+};
+acts.forward = async b => {
+  const m = ok(await db.from("messages").select("body").eq("id", b.dataset.mid2).single()).data;
+  const ids = ok(await db.from("follows").select("following_id").eq("follower_id", me.id).eq("accepted", true)).data.map(x => x.following_id);
+  const data = ok(await db.from("profiles").select("*").in("id", ids)).data;
+  sheet(`<h1>Forward to</h1>${data.map(p => person(p, "fwdto")).join("") || "<p>Follow someone first.</p>"}`);
+  $(".sheet").dataset.body = m.body;
+};
+acts.fwdto = async b => { await send(b.dataset.uid, $(".sheet").dataset.body); $(".sheet").remove(); say("Forwarded."); };
+
+const inbox12 = acts.inbox;
+acts.inbox = async b => {
+  await inbox12(b);
+  const rows = [...app.querySelectorAll('article[data-act="chat"]')], pins = mine_("pins", []);
+  if (!rows.length || $("#msearch")) return;
+  rows[0].insertAdjacentHTML("beforebegin", '<input id="msearch" type="search" placeholder="Search messages"><div id="chats"></div>');
+  const list = $("#chats");
+  rows.sort((x, y) => pins.includes(y.dataset.uid) - pins.includes(x.dataset.uid)).forEach(r => { r.insertAdjacentHTML("beforeend", btn("pinchat", pins.includes(r.dataset.uid) ? "📌" : "📍", `data-uid="${r.dataset.uid}" style="margin-left:auto;background:none" aria-label="Pin chat"`)); list.append(r); });
+  $("#msearch").oninput = e => rows.forEach(r => r.style.display = r.textContent.toLowerCase().includes(e.target.value.toLowerCase()) ? "" : "none");
+};
+acts.pinchat = async b => { const id = b.dataset.uid, p = mine_("pins", []); keepMine("pins", p.includes(id) ? p.filter(x => x !== id) : [...p, id]); await acts.inbox(); };
+
+const search12 = views.search;
+views.search = async () => {
+  await search12();
+  const { data } = await db.from("posts").select("caption").order("created_at", { ascending: false }).limit(100);
+  const n = {};
+  (data || []).forEach(p => (p.caption.match(/#[\p{L}\p{M}\p{N}_]+/gu) || []).forEach(t => n[t] = (n[t] || 0) + 1));
+  const chips = [...mine_("recent", []).map(q => btn("again", "🕘 " + esc(q), `data-q="${esc(q)}"`)), ...Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 8).map(t => btn("tag", esc(t)))];
+  $("#res")?.insertAdjacentHTML("beforebegin", `<div class="tags">${chips.join("")}</div>`);
+  $("#q")?.addEventListener("change", e => { const q = e.target.value.trim(); if (q) keepMine("recent", [q, ...mine_("recent", []).filter(x => x !== q)].slice(0, 5)); });
+};
+acts.again = async b => { const q = $("#q"); q.value = b.dataset.q; q.dispatchEvent(new Event("input")); };
+const preview13 = preview;
+preview = f => { preview13(f); if (mode === "story") $('[data-act="shareshot"]')?.insertAdjacentHTML("afterend", '<button data-act="closeshare" style="background:#22a06b">⭐ Close friends</button>'); };
+acts.closeshare = async () => {
+  say("Uploading…");
+  ok(await db.from("stories").insert({ user_id: me.id, media_url: await upload(shot), is_video: shot.type.startsWith("video"), close: true }));
+  say("Shared with close friends."); go("home");
+};
+const settings13 = acts.settings;
+acts.settings = async b => { await settings13(b); app.querySelector('.set [data-act="privacy"]')?.insertAdjacentHTML("afterend", '<button data-act="closelist">⭐ Close Friends<small>›</small></button>'); };
+acts.closelist = async () => {
+  const on = ok(await db.from("close_friends").select("friend_id")).data.map(x => x.friend_id);
+  const ids = ok(await db.from("follows").select("follower_id").eq("following_id", me.id).eq("accepted", true)).data.map(x => x.follower_id);
+  const data = ok(await db.from("profiles").select("*").in("id", ids)).data;
+  app.innerHTML = top_("Close Friends") + (data.map(p => `<article class="row">${av(p)}<b>${esc(p.username)}</b><button data-act="closeset" data-uid="${p.id}" data-on="${on.includes(p.id)}">${on.includes(p.id) ? "✓ Added" : "Add"}</button></article>`).join("") || "<p>Your followers appear here.</p>");
+};
+acts.closeset = async b => {
+  ok(b.dataset.on === "true" ? await db.from("close_friends").delete().match({ user_id: me.id, friend_id: b.dataset.uid }) : await db.from("close_friends").insert({ friend_id: b.dataset.uid }));
+  await acts.closelist();
+};
+const media_ = (x, extra = "") => x.is_video ? `<video src="${esc(x.media_url)}#t=0.1" muted ${extra}></video>` : `<img src="${esc(x.media_url)}" alt="" ${extra}>`;
+const profile13 = profile;
+let lights = [];
+profile = async id => {
+  await profile13(id);
+  const { data, error } = await db.from("highlights").select("*").eq("user_id", id).order("id");
+  const tabs = app.querySelector(".tabs");
+  if (!tabs) return;
+  tabs.insertAdjacentHTML("beforeend", `<button data-act="tagged" data-uid="${id}" aria-label="Tagged posts">🏷</button>`);
+  if (error) return;
+  lights = data;
+  tabs.insertAdjacentHTML("beforebegin", `<div class="hl">${id === me.id ? '<div data-act="newhl"><span>+</span>New</div>' : ""}${data.map(x => `<div data-act="showhl" data-id="${x.id}">${media_(x)}${esc(x.title)}</div>`).join("")}</div>`);
+};
+acts.tagged = async b => {
+  const u = ok(await db.from("profiles").select("username").eq("id", b.dataset.uid).single()).data.username;
+  const rows = ok(await db.from("posts").select("id, caption").ilike("caption", `%@${u.replace(/_/g, "\\_")}%`).limit(20)).data;
+  const exact = new RegExp(`@${u.replace(/\./g, "\\.")}(?![\\w])`, "i");
+  $("#pg").innerHTML = (await Promise.all(rows.filter(r => exact.test(r.caption)).map(r => feed(null, { id: r.id })))).join("") || "<p>No tagged posts.</p>";
+};
+let mine13 = [];
+acts.newhl = async () => {
+  mine13 = ok(await db.from("stories").select("*").eq("user_id", me.id).eq("close", false)).data;
+  sheet(`<h1>New highlight</h1><input id="hlt" maxlength="20" placeholder="Name"><p>Tap a story from the last 24 hours.</p><div class="hl">${mine13.map(x => `<div data-act="addhl" data-id="${x.id}">${media_(x)}</div>`).join("") || "<p>Post a story first.</p>"}</div>`);
+};
+acts.addhl = async b => {
+  const x = mine13.find(y => y.id === +b.dataset.id);
+  ok(await db.from("highlights").insert({ title: $("#hlt").value.trim() || "Highlight", media_url: x.media_url, is_video: x.is_video }));
+  say("Highlight added."); await profile(me.id);
+};
+acts.showhl = async b => {
+  const x = lights.find(y => y.id === +b.dataset.id);
+  full(`<button data-act="closefull">✕</button><h1>${esc(x.title)}</h1>${x.is_video ? `<video src="${esc(x.media_url)}" controls autoplay playsinline style="width:100%"></video>` : `<img src="${esc(x.media_url)}" alt="" style="width:100%">`}${x.user_id === me.id ? `<button data-act="delhl" data-id="${x.id}">Delete highlight</button>` : ""}`);
+};
+acts.delhl = async b => { ok(await db.from("highlights").delete().eq("id", b.dataset.id)); await profile(me.id); };
+
+let rch;
+async function showSeen(peer) {
+  const box = $("#chat");
+  if (!box || chatWith !== peer) return;
+  const [r, m] = await Promise.all([db.from("reads").select("last_id").eq("user_id", peer).eq("peer_id", me.id), db.from("messages").select("id").eq("sender_id", me.id).eq("receiver_id", peer).order("id", { ascending: false }).limit(1)]);
+  box.querySelector(".seenr")?.remove();
+  if (r.data?.[0] && m.data?.[0] && r.data[0].last_id >= m.data[0].id) box.insertAdjacentHTML("beforeend", '<p class="seenr">Seen</p>');
+}
+async function markRead(peer) {
+  const last = (await db.from("messages").select("id").eq("sender_id", peer).eq("receiver_id", me.id).order("id", { ascending: false }).limit(1)).data?.[0];
+  if (last) await db.from("reads").upsert({ user_id: me.id, peer_id: peer, last_id: last.id });
+}
+const chat13 = acts.chat;
+acts.chat = async b => {
+  await chat13(b);
+  const peer = chatWith;
+  await markRead(peer); await showSeen(peer);
+  if (rch) db.removeChannel(rch);
+  rch = db.channel("seen").on("postgres_changes", { event: "*", schema: "public", table: "reads", filter: `peer_id=eq.${me.id}` }, () => showSeen(peer))
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `receiver_id=eq.${me.id}` }, () => $("#chat") && chatWith === peer && markRead(peer)).subscribe();
+};
+let extra = [], sticker = null;
+const camera14 = camera;
+camera = async () => {
+  extra = []; sticker = null;
+  const done = camera14(), gal = $("#gal");
+  if (gal) {
+    gal.multiple = true;
+    gal.onchange = () => {
+      const files = [...gal.files];
+      if (!files[0]) return;
+      extra = mode === "post" && files.every(f => f.type.startsWith("image")) ? files.slice(1, 10) : [];
+      preview(files[0]);
+      if (extra.length) say(`${extra.length + 1} photos selected.`);
+    };
+  }
+  await done;
+};
+const preview14 = preview;
+preview = f => {
+  preview14(f);
+  if (mode !== "story") return;
+  $('[data-act="shareshot"]')?.parentElement.insertAdjacentHTML("beforebegin", `<div class="row">${[["poll", "📊 Poll"], ["question", "❓ Question"], ["quiz", "🧠 Quiz"]].map(([t, n]) => `<button data-act="sticker" data-t="${t}">${n}</button>`).join("")}</div>`);
+};
+acts.sticker = async b => {
+  const t = b.dataset.t;
+  sheet(`<h1>${t}</h1><input id="sq_" maxlength="100" placeholder="Question">${t === "question" ? "" : `<input id="o1" maxlength="30" placeholder="${t === "quiz" ? "Correct answer" : "Option 1"}"><input id="o2" maxlength="30" placeholder="${t === "quiz" ? "Wrong answer" : "Option 2"}">`}<button class="go" data-act="addsticker" data-t="${t}">Add</button>`);
+};
+acts.addsticker = async b => {
+  const t = b.dataset.t, q = $("#sq_").value.trim(), options = t === "question" ? [] : [$("#o1").value.trim(), $("#o2").value.trim()];
+  if (!q || options.some(o => !o)) return say("Fill in every box.");
+  const correct = options[0];
+  if (t === "quiz" && Math.random() < .5) options.reverse();
+  sticker = { type: t, q, options, ...(t === "quiz" && { correct }) };
+  $(".sheet").remove(); say("Sticker added.");
+};
+async function shareStory(close) {
+  say("Uploading…");
+  const row = { user_id: me.id, media_url: await upload(shot), is_video: shot.type.startsWith("video") };
+  if (close) row.close = true;
+  if (sticker) row.sticker = sticker;
+  ok(await db.from("stories").insert(row)); say("Shared."); go("home");
+}
+acts.closeshare = async () => shareStory(true);
+const shot14 = acts.shareshot;
+acts.shareshot = async b => {
+  if (mode === "story") return shareStory(false);
+  if (mode !== "post" || !extra.length) return shot14(b);
+  say("Uploading photos…");
+  const urls = [];
+  for (const [i, f] of [shot, ...extra].entries()) {
+    const path = `${me.id}/${Date.now()}-${i}.${f.name.split(".").pop()}`;
+    ok(await db.storage.from("media").upload(path, f));
+    urls.push(db.storage.from("media").getPublicUrl(path).data.publicUrl);
+  }
+  ok(await db.from("posts").insert({ user_id: me.id, media_url: urls[0], more: urls.slice(1), caption: $("#cap").value, location: $("#loc").value.trim() }));
+  say("Shared."); go("home");
+};
+new MutationObserver(async () => {
+  const list = [...app.querySelectorAll("article[data-id]:not([data-car])")].filter(a => +a.dataset.id);
+  if (!list.length || !me) return;
+  list.forEach(a => a.dataset.car = 1);
+  const { data } = await db.from("posts").select("id, more").in("id", list.map(a => +a.dataset.id));
+  list.forEach(a => {
+    const more = data?.find(x => x.id === +a.dataset.id)?.more, img = a.querySelector(":scope > img:not(.av)");
+    if (!more?.length || !img) return;
+    const box = document.createElement("div"); box.className = "car";
+    img.before(box); box.append(img);
+    box.insertAdjacentHTML("beforeend", more.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join(""));
+    box.insertAdjacentHTML("afterend", `<small>⇆ ${more.length + 1} photos, swipe</small>`);
+    box.ondblclick = () => { const l = a.querySelector('[data-act="like"]'); if (l.getAttribute("aria-pressed") === "false") l.click(); };
+  });
+}).observe(app, { childList: true, subtree: true });
+
+const story14 = acts.story;
+acts.story = async b => {
+  const list = ok(await db.from("stories").select("*").eq("user_id", b.dataset.uid)).data;
+  await story14(b);
+  const box = $("#story");
+  if (!box) return;
+  let last;
+  const show = async () => {
+    const x = list.find(y => y.media_url === box.querySelector(":scope > img, :scope > video")?.getAttribute("src"));
+    if (!x || x.id === last) return;
+    last = x.id; box.querySelector(".stk")?.remove();
+    const k = x.sticker;
+    if (!k) return;
+    const card = document.createElement("div"); card.className = "stk"; card.onclick = e => e.stopPropagation(); box.append(card);
+    const draw = async () => {
+      const owner = x.user_id === me.id;
+      const got = (await db.from("answers").select("answer, who:profiles(username)").eq("story_id", x.id)).data || [];
+      const head = `<b>${esc(k.q)}</b>`;
+      if (["link", "mention", "place", "countdown"].includes(k.type)) {
+        if (k.type === "link" && /^https:\/\//.test(k.url)) card.innerHTML = `<a class="tag" href="${esc(k.url)}" target="_blank" rel="noopener noreferrer">🔗 ${esc(k.q)}</a>`;
+        else if (k.type === "mention") { card.innerHTML = `<button>@${esc(k.q)}</button>`; card.firstChild.onclick = e => { e.stopPropagation(); box.remove(); profile(k.id).catch(x2 => say(x2.message)); }; }
+        else if (k.type === "place") card.innerHTML = `<b>📍 ${esc(k.q)}</b>`;
+        else if (k.type === "countdown") { const h = Math.max(0, Math.ceil((new Date(k.at) - Date.now()) / 36e5)); card.innerHTML = head + `<p>${h ? `⏳ ${Math.floor(h / 24)} days ${h % 24} hours left` : "🎉 Time's up"}</p>`; }
+        return;
+      }
+      if (k.type === "question") {
+        card.innerHTML = head + (owner ? got.map(a => `<p>${esc(a.who.username)}: ${esc(a.answer)}</p>`).join("") || "<p>No answers yet.</p>" : got.length ? "<p>Answer sent.</p>" : '<input maxlength="200" placeholder="Your answer"><button>Send</button>');
+      } else if (owner || got.length) {
+        const n = (await db.rpc("poll_counts", { s: x.id })).data || [];
+        card.innerHTML = head + k.options.map(o => `<p>${esc(o)}: ${n.find(c => c.answer === o)?.n || 0}${k.type === "quiz" && o === k.correct ? " ✅" : ""}</p>`).join("");
+      } else card.innerHTML = head + k.options.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("");
+      card.querySelectorAll("button").forEach(btn_ => btn_.onclick = async e => {
+        e.stopPropagation();
+        const answer = btn_.dataset.o ?? card.querySelector("input").value.trim();
+        if (!answer) return;
+        const { error } = await db.from("answers").insert({ story_id: x.id, answer });
+        if (error) return say(error.message);
+        await draw();
+      });
+    };
+    await draw();
+  };
+  new MutationObserver(show).observe(box, { childList: true });
+  await show();
+};
+
+let tch, hide;
+const chat14 = acts.chat;
+acts.chat = async b => {
+  await chat14(b);
+  if (tch) db.removeChannel(tch);
+  const peer = chatWith, box = $("#chat"), input = $("#text");
+  if (!box || !input) return;
+  tch = db.channel("typing:" + [me.id, peer].sort().join(":")).on("broadcast", { event: "typing" }, ({ payload }) => {
+    if (payload.from !== peer || !box.isConnected) return;
+    box.querySelector(".typing")?.remove(); box.insertAdjacentHTML("beforeend", '<p class="typing seenr" style="text-align:left">typing…</p>');
+    clearTimeout(hide); hide = setTimeout(() => box.querySelector(".typing")?.remove(), 2500);
+  }).subscribe();
+  let sent = 0;
+  input.addEventListener("input", () => { if (Date.now() - sent > 1500) { sent = Date.now(); tch.send({ type: "broadcast", event: "typing", payload: { from: me.id } }); } });
+};
+let och, ouser, here = new Set();
+const showOnline = () => {
+  const head = app.querySelector('.chead [data-act="info"]');
+  if (!head) return;
+  const on = here.has(head.dataset.uid), tag = head.querySelector(".online");
+  if (on && !tag) head.insertAdjacentHTML("beforeend", '<span class="online">● Active now</span>');
+  if (!on) tag?.remove();
+};
+function presence() {
+  if (ouser === me.id) return;
+  if (och) db.removeChannel(och);
+  ouser = me.id;
+  const mineCh = och = db.channel("online", { config: { presence: { key: me.id } } });
+  mineCh.on("presence", { event: "sync" }, () => { here = new Set(Object.keys(mineCh.presenceState())); showOnline(); })
+    .subscribe(state => { if (state === "SUBSCRIBED" && !mine_("hideonline", false)) mineCh.track({}); });
+}
+const home15 = views.home;
+views.home = async () => { presence(); await home15(); };
+const chat15 = acts.chat;
+acts.chat = async b => { presence(); await chat15(b); showOnline(); };
+
+const settings15 = acts.settings;
+acts.settings = async b => {
+  await settings15(b);
+  app.querySelector('.set [data-act="privacy"]')?.insertAdjacentHTML("afterend", `<button data-act="onlinetoggle">🟢 Show when I am active<small>${mine_("hideonline", false) ? "Off" : "On"} ›</small></button>`);
+  app.querySelector('.set [data-act="perms"]')?.insertAdjacentHTML("beforebegin", '<button data-act="colors">🎨 App theme<small>›</small></button>');
+};
+acts.onlinetoggle = async () => { const hidden = !mine_("hideonline", false); keepMine("hideonline", hidden); hidden ? och?.untrack() : och?.track({}); await acts.settings(); };
+
+const SKINS = { Default: null, Rose: ["#fff0f5", "#ffd6e5"], Sky: ["#eef7ff", "#d6ebff"], Mint: ["#effdf5", "#d3f5e2"], Night: ["#0f1024", "#23254a"] };
+function skin() {
+  const name = me ? mine_("skin", "Default") : "Default", c = SKINS[name], st = document.body.style;
+  [["--bg", c?.[0]], ["--card", c?.[1]], ["--ink", name === "Night" ? "#f5f5f5" : c && "#000"]].forEach(([k, v]) => v ? st.setProperty(k, v) : st.removeProperty(k));
+  st.background = c ? c[0] : ""; st.color = c ? (name === "Night" ? "#f5f5f5" : "#000") : "";
+}
+new MutationObserver(skin).observe(app, { childList: true });
+acts.colors = async () => { app.innerHTML = top_("App theme") + `<p>Only you see this, on this phone.</p><div class="themes">${Object.entries(SKINS).map(([n, c]) => `<button data-act="setskin" data-n2="${n}" style="background:${c ? `linear-gradient(160deg,${c})` : "var(--card)"};color:${n === "Night" ? "#fff" : "#000"}">${n}</button>`).join("")}</div>`; };
+acts.setskin = async b => { keepMine("skin", b.dataset.n2); skin(); };
+
+const inbox15 = acts.inbox;
+acts.inbox = async b => {
+  await inbox15(b);
+  const list = $("#chats");
+  if (!list || $("#reqs")) return;
+  const [f, sent] = await Promise.all([db.from("follows").select("following_id").eq("follower_id", me.id), db.from("messages").select("receiver_id").eq("sender_id", me.id).limit(500)]);
+  const known = new Set([...(f.data || []).map(x => x.following_id), ...(sent.data || []).map(x => x.receiver_id)]);
+  const req = [...list.children].filter(r => !known.has(r.dataset.uid));
+  if (!req.length || $("#reqs")) return;
+  list.insertAdjacentHTML("beforebegin", `<button data-act="reqs">Message requests (${req.length})</button><div id="reqs" hidden></div>`);
+  $("#reqs").append(...req);
+};
+acts.reqs = async () => { $("#reqs").hidden = !$("#reqs").hidden; };
+
+const search15 = views.search;
+views.search = async () => {
+  await search15();
+  $("#res")?.insertAdjacentHTML("beforebegin", `<div class="tags">${[["📚 Study", "study"], ["😂 Comedy", "comedy"], ["🎵 Music", "music"], ["🏏 Sports", "cricket"], ["✈️ Travel", "travel"], ["🙏 Bhakti", "bhakti"]].map(([n, q]) => `<button data-act="again" data-q="${q}">${n}</button>`).join("")}</div>`);
+};
+const stats15 = acts.stats;
+acts.stats = async b => {
+  await stats15(b);
+  const rows = ok(await db.from("posts").select("id, caption, post_likes(user_id), comments(id)").eq("user_id", me.id).eq("is_video", true).order("created_at", { ascending: false }).limit(20)).data;
+  const v = rows.length ? (await db.rpc("view_counts", { ids: rows.map(r => r.id) })).data || [] : [];
+  app.insertAdjacentHTML("beforeend", `<h1>Reel insights</h1>` + (rows.map(r => `<article class="row" data-post="${r.id}"><b>${esc(r.caption.slice(0, 30) || "Reel")}</b><small>👁 ${v.find(x => x.item_id === r.id)?.n || 0} · ❤ ${r.post_likes.length} · 💬 ${r.comments.length}</small></article>`).join("") || "<p>No reels yet.</p>"));
+};
+const auto = new IntersectionObserver(es => es.forEach(e => {
+  const v = e.target;
+  if (!e.isIntersecting) return v.pause();
+  if (!$("#story")) v.play().catch(() => {});
+}), { threshold: .6 });
+new MutationObserver(() => {
+  app.querySelectorAll("article[data-id] video:not([data-a])").forEach(v => {
+    if (v.closest(".reels")) return;
+    v.dataset.a = 1; v.muted = true; v.loop = true; v.playsInline = true; auto.observe(v);
+  });
+}).observe(app, { childList: true, subtree: true });
+const home16 = views.home;
+views.home = async () => {
+  await home16();
+  if (!app.querySelector(".bar") || $("#sugposts")) return;
+  const f = ok(await db.from("follows").select("following_id").eq("follower_id", me.id)).data;
+  const skip = new Set([me.id, ...f.map(x => x.following_id), ...mine_("muted", [])]);
+  const rows = ok(await db.from("posts").select("id, user_id").order("created_at", { ascending: false }).limit(40)).data.filter(p => !skip.has(p.user_id)).slice(0, 6);
+  if (!rows.length) return;
+  const html = (await Promise.all(rows.map(r => feed(null, { id: r.id })))).join("");
+  if (app.querySelector(".bar") && !$("#sugposts")) app.insertAdjacentHTML("beforeend", `<div id="sugposts"><h1>Suggested posts</h1>${html}</div>`);
+};
+const MORE = { link: "🔗 Link", mention: "@ Mention", place: "📍 Location", countdown: "⏳ Countdown" };
+const preview17 = preview;
+preview = f => {
+  preview17(f);
+  if (mode === "story") $('[data-act="sticker"]')?.parentElement.insertAdjacentHTML("afterend", `<div class="row">${Object.entries(MORE).map(([t, n]) => `<button data-act="sticker" data-t="${t}">${n}</button>`).join("")}</div>`);
+};
+const sticker17 = acts.sticker;
+acts.sticker = async b => {
+  const t = b.dataset.t;
+  if (!MORE[t]) return sticker17(b);
+  const first = { link: "Link name", mention: "Username", place: "Place name", countdown: "Countdown name" }[t];
+  sheet(`<h1>${MORE[t]}</h1><input id="sq_" maxlength="60" placeholder="${first}">${t === "link" ? '<input id="surl" maxlength="200" placeholder="https://…">' : t === "countdown" ? '<input id="sat" type="datetime-local">' : ""}<button class="go" data-act="addsticker" data-t="${t}">Add</button>`);
+};
+const add17 = acts.addsticker;
+acts.addsticker = async b => {
+  const t = b.dataset.t;
+  if (!MORE[t]) return add17(b);
+  let q = $("#sq_").value.trim();
+  if (!q) return say("Fill in every box.");
+  const k = { type: t };
+  if (t === "link") { k.url = $("#surl").value.trim(); if (!/^https:\/\//.test(k.url)) return say("The link must start with https://"); }
+  if (t === "countdown") { const d = new Date($("#sat").value); if (!(d > Date.now())) return say("Pick a future date and time."); k.at = d.toISOString(); }
+  if (t === "mention") {
+    q = q.replace(/^@/, "").toLowerCase();
+    const u = ok(await db.from("profiles").select("id").eq("username", q)).data[0];
+    if (!u) return say("User not found.");
+    k.id = u.id;
+  }
+  sticker = { ...k, q };
+  $(".sheet").remove(); say("Sticker added.");
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
