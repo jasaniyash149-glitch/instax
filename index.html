@@ -133,6 +133,9 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .m .fw{opacity:.6}.tags{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.tags button{flex:none;margin:0}.grid>.pinned{outline:3px solid #0095f6;outline-offset:-3px}
 .hl{display:flex;gap:12px;overflow-x:auto;padding:10px 0}.hl div{flex:none;text-align:center;font-size:12px;cursor:pointer}.hl img,.hl video,.hl span{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:50%;object-fit:cover;border:2px solid var(--line);font-size:26px}
 .seenr{text-align:right;color:var(--mute);font-size:12px}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}article .car img{flex:0 0 100%;width:100%;margin:8px 0;scroll-snap-align:center;object-fit:cover}
+#story .stk{position:absolute;left:10%;right:10%;top:38%;background:#fff;color:#000;border-radius:18px;padding:14px;text-align:center}.stk button,.stk input{width:100%;background:#eee;color:#000;margin:6px 0 0}
+.online{color:#22a06b;font-size:12px;margin-left:6px}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -326,7 +329,7 @@ acts.story = async b => {
     const x = list[i++];
     if (!x) return box.remove();
     box.innerHTML = x.is_video ? `<video src="${esc(x.media_url)}" autoplay playsinline></video>` : `<img src="${esc(x.media_url)}" alt="Story">`;
-    if (x.is_video) box.firstChild.onended = next; else t = setTimeout(next, 5000);
+    if (x.is_video) box.firstChild.onended = next; else t = setTimeout(next, x.sticker ? 30000 : 5000);
   };
   box.onclick = next; next();
   const owner = b.dataset.uid;
@@ -1630,6 +1633,198 @@ acts.chat = async b => {
   if (rch) db.removeChannel(rch);
   rch = db.channel("seen").on("postgres_changes", { event: "*", schema: "public", table: "reads", filter: `peer_id=eq.${me.id}` }, () => showSeen(peer))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `receiver_id=eq.${me.id}` }, () => $("#chat") && chatWith === peer && markRead(peer)).subscribe();
+};
+let extra = [], sticker = null;
+const camera14 = camera;
+camera = async () => {
+  extra = []; sticker = null;
+  const done = camera14(), gal = $("#gal");
+  if (gal) {
+    gal.multiple = true;
+    gal.onchange = () => {
+      const files = [...gal.files];
+      if (!files[0]) return;
+      extra = mode === "post" && files.every(f => f.type.startsWith("image")) ? files.slice(1, 10) : [];
+      preview(files[0]);
+      if (extra.length) say(`${extra.length + 1} photos selected.`);
+    };
+  }
+  await done;
+};
+const preview14 = preview;
+preview = f => {
+  preview14(f);
+  if (mode !== "story") return;
+  $('[data-act="shareshot"]')?.parentElement.insertAdjacentHTML("beforebegin", `<div class="row">${[["poll", "📊 Poll"], ["question", "❓ Question"], ["quiz", "🧠 Quiz"]].map(([t, n]) => `<button data-act="sticker" data-t="${t}">${n}</button>`).join("")}</div>`);
+};
+acts.sticker = async b => {
+  const t = b.dataset.t;
+  sheet(`<h1>${t}</h1><input id="sq_" maxlength="100" placeholder="Question">${t === "question" ? "" : `<input id="o1" maxlength="30" placeholder="${t === "quiz" ? "Correct answer" : "Option 1"}"><input id="o2" maxlength="30" placeholder="${t === "quiz" ? "Wrong answer" : "Option 2"}">`}<button class="go" data-act="addsticker" data-t="${t}">Add</button>`);
+};
+acts.addsticker = async b => {
+  const t = b.dataset.t, q = $("#sq_").value.trim(), options = t === "question" ? [] : [$("#o1").value.trim(), $("#o2").value.trim()];
+  if (!q || options.some(o => !o)) return say("Fill in every box.");
+  const correct = options[0];
+  if (t === "quiz" && Math.random() < .5) options.reverse();
+  sticker = { type: t, q, options, ...(t === "quiz" && { correct }) };
+  $(".sheet").remove(); say("Sticker added.");
+};
+async function shareStory(close) {
+  say("Uploading…");
+  const row = { user_id: me.id, media_url: await upload(shot), is_video: shot.type.startsWith("video") };
+  if (close) row.close = true;
+  if (sticker) row.sticker = sticker;
+  ok(await db.from("stories").insert(row)); say("Shared."); go("home");
+}
+acts.closeshare = async () => shareStory(true);
+const shot14 = acts.shareshot;
+acts.shareshot = async b => {
+  if (mode === "story") return shareStory(false);
+  if (mode !== "post" || !extra.length) return shot14(b);
+  say("Uploading photos…");
+  const urls = [];
+  for (const [i, f] of [shot, ...extra].entries()) {
+    const path = `${me.id}/${Date.now()}-${i}.${f.name.split(".").pop()}`;
+    ok(await db.storage.from("media").upload(path, f));
+    urls.push(db.storage.from("media").getPublicUrl(path).data.publicUrl);
+  }
+  ok(await db.from("posts").insert({ user_id: me.id, media_url: urls[0], more: urls.slice(1), caption: $("#cap").value, location: $("#loc").value.trim() }));
+  say("Shared."); go("home");
+};
+new MutationObserver(async () => {
+  const list = [...app.querySelectorAll("article[data-id]:not([data-car])")].filter(a => +a.dataset.id);
+  if (!list.length || !me) return;
+  list.forEach(a => a.dataset.car = 1);
+  const { data } = await db.from("posts").select("id, more").in("id", list.map(a => +a.dataset.id));
+  list.forEach(a => {
+    const more = data?.find(x => x.id === +a.dataset.id)?.more, img = a.querySelector(":scope > img:not(.av)");
+    if (!more?.length || !img) return;
+    const box = document.createElement("div"); box.className = "car";
+    img.before(box); box.append(img);
+    box.insertAdjacentHTML("beforeend", more.map(u => `<img src="${esc(u)}" alt="" loading="lazy">`).join(""));
+    box.insertAdjacentHTML("afterend", `<small>⇆ ${more.length + 1} photos, swipe</small>`);
+    box.ondblclick = () => { const l = a.querySelector('[data-act="like"]'); if (l.getAttribute("aria-pressed") === "false") l.click(); };
+  });
+}).observe(app, { childList: true, subtree: true });
+
+const story14 = acts.story;
+acts.story = async b => {
+  const list = ok(await db.from("stories").select("*").eq("user_id", b.dataset.uid)).data;
+  await story14(b);
+  const box = $("#story");
+  if (!box) return;
+  let last;
+  const show = async () => {
+    const x = list.find(y => y.media_url === box.querySelector(":scope > img, :scope > video")?.getAttribute("src"));
+    if (!x || x.id === last) return;
+    last = x.id; box.querySelector(".stk")?.remove();
+    const k = x.sticker;
+    if (!k) return;
+    const card = document.createElement("div"); card.className = "stk"; card.onclick = e => e.stopPropagation(); box.append(card);
+    const draw = async () => {
+      const owner = x.user_id === me.id;
+      const got = (await db.from("answers").select("answer, who:profiles(username)").eq("story_id", x.id)).data || [];
+      const head = `<b>${esc(k.q)}</b>`;
+      if (k.type === "question") {
+        card.innerHTML = head + (owner ? got.map(a => `<p>${esc(a.who.username)}: ${esc(a.answer)}</p>`).join("") || "<p>No answers yet.</p>" : got.length ? "<p>Answer sent.</p>" : '<input maxlength="200" placeholder="Your answer"><button>Send</button>');
+      } else if (owner || got.length) {
+        const n = (await db.rpc("poll_counts", { s: x.id })).data || [];
+        card.innerHTML = head + k.options.map(o => `<p>${esc(o)}: ${n.find(c => c.answer === o)?.n || 0}${k.type === "quiz" && o === k.correct ? " ✅" : ""}</p>`).join("");
+      } else card.innerHTML = head + k.options.map(o => `<button data-o="${esc(o)}">${esc(o)}</button>`).join("");
+      card.querySelectorAll("button").forEach(btn_ => btn_.onclick = async e => {
+        e.stopPropagation();
+        const answer = btn_.dataset.o ?? card.querySelector("input").value.trim();
+        if (!answer) return;
+        const { error } = await db.from("answers").insert({ story_id: x.id, answer });
+        if (error) return say(error.message);
+        await draw();
+      });
+    };
+    await draw();
+  };
+  new MutationObserver(show).observe(box, { childList: true });
+  await show();
+};
+
+let tch, hide;
+const chat14 = acts.chat;
+acts.chat = async b => {
+  await chat14(b);
+  if (tch) db.removeChannel(tch);
+  const peer = chatWith, box = $("#chat"), input = $("#text");
+  if (!box || !input) return;
+  tch = db.channel("typing:" + [me.id, peer].sort().join(":")).on("broadcast", { event: "typing" }, ({ payload }) => {
+    if (payload.from !== peer || !box.isConnected) return;
+    box.querySelector(".typing")?.remove(); box.insertAdjacentHTML("beforeend", '<p class="typing seenr" style="text-align:left">typing…</p>');
+    clearTimeout(hide); hide = setTimeout(() => box.querySelector(".typing")?.remove(), 2500);
+  }).subscribe();
+  let sent = 0;
+  input.addEventListener("input", () => { if (Date.now() - sent > 1500) { sent = Date.now(); tch.send({ type: "broadcast", event: "typing", payload: { from: me.id } }); } });
+};
+let och, ouser, here = new Set();
+const showOnline = () => {
+  const head = app.querySelector('.chead [data-act="info"]');
+  if (!head) return;
+  const on = here.has(head.dataset.uid), tag = head.querySelector(".online");
+  if (on && !tag) head.insertAdjacentHTML("beforeend", '<span class="online">● Active now</span>');
+  if (!on) tag?.remove();
+};
+function presence() {
+  if (ouser === me.id) return;
+  if (och) db.removeChannel(och);
+  ouser = me.id;
+  const mineCh = och = db.channel("online", { config: { presence: { key: me.id } } });
+  mineCh.on("presence", { event: "sync" }, () => { here = new Set(Object.keys(mineCh.presenceState())); showOnline(); })
+    .subscribe(state => { if (state === "SUBSCRIBED" && !mine_("hideonline", false)) mineCh.track({}); });
+}
+const home15 = views.home;
+views.home = async () => { presence(); await home15(); };
+const chat15 = acts.chat;
+acts.chat = async b => { presence(); await chat15(b); showOnline(); };
+
+const settings15 = acts.settings;
+acts.settings = async b => {
+  await settings15(b);
+  app.querySelector('.set [data-act="privacy"]')?.insertAdjacentHTML("afterend", `<button data-act="onlinetoggle">🟢 Show when I am active<small>${mine_("hideonline", false) ? "Off" : "On"} ›</small></button>`);
+  app.querySelector('.set [data-act="perms"]')?.insertAdjacentHTML("beforebegin", '<button data-act="colors">🎨 App theme<small>›</small></button>');
+};
+acts.onlinetoggle = async () => { const hidden = !mine_("hideonline", false); keepMine("hideonline", hidden); hidden ? och?.untrack() : och?.track({}); await acts.settings(); };
+
+const SKINS = { Default: null, Rose: ["#fff0f5", "#ffd6e5"], Sky: ["#eef7ff", "#d6ebff"], Mint: ["#effdf5", "#d3f5e2"], Night: ["#0f1024", "#23254a"] };
+function skin() {
+  const name = me ? mine_("skin", "Default") : "Default", c = SKINS[name], st = document.body.style;
+  [["--bg", c?.[0]], ["--card", c?.[1]], ["--ink", name === "Night" ? "#f5f5f5" : c && "#000"]].forEach(([k, v]) => v ? st.setProperty(k, v) : st.removeProperty(k));
+  st.background = c ? c[0] : ""; st.color = c ? (name === "Night" ? "#f5f5f5" : "#000") : "";
+}
+new MutationObserver(skin).observe(app, { childList: true });
+acts.colors = async () => { app.innerHTML = top_("App theme") + `<p>Only you see this, on this phone.</p><div class="themes">${Object.entries(SKINS).map(([n, c]) => `<button data-act="setskin" data-n2="${n}" style="background:${c ? `linear-gradient(160deg,${c})` : "var(--card)"};color:${n === "Night" ? "#fff" : "#000"}">${n}</button>`).join("")}</div>`; };
+acts.setskin = async b => { keepMine("skin", b.dataset.n2); skin(); };
+
+const inbox15 = acts.inbox;
+acts.inbox = async b => {
+  await inbox15(b);
+  const list = $("#chats");
+  if (!list || $("#reqs")) return;
+  const [f, sent] = await Promise.all([db.from("follows").select("following_id").eq("follower_id", me.id), db.from("messages").select("receiver_id").eq("sender_id", me.id).limit(500)]);
+  const known = new Set([...(f.data || []).map(x => x.following_id), ...(sent.data || []).map(x => x.receiver_id)]);
+  const req = [...list.children].filter(r => !known.has(r.dataset.uid));
+  if (!req.length || $("#reqs")) return;
+  list.insertAdjacentHTML("beforebegin", `<button data-act="reqs">Message requests (${req.length})</button><div id="reqs" hidden></div>`);
+  $("#reqs").append(...req);
+};
+acts.reqs = async () => { $("#reqs").hidden = !$("#reqs").hidden; };
+
+const search15 = views.search;
+views.search = async () => {
+  await search15();
+  $("#res")?.insertAdjacentHTML("beforebegin", `<div class="tags">${[["📚 Study", "study"], ["😂 Comedy", "comedy"], ["🎵 Music", "music"], ["🏏 Sports", "cricket"], ["✈️ Travel", "travel"], ["🙏 Bhakti", "bhakti"]].map(([n, q]) => `<button data-act="again" data-q="${q}">${n}</button>`).join("")}</div>`);
+};
+const stats15 = acts.stats;
+acts.stats = async b => {
+  await stats15(b);
+  const rows = ok(await db.from("posts").select("id, caption, post_likes(user_id), comments(id)").eq("user_id", me.id).eq("is_video", true).order("created_at", { ascending: false }).limit(20)).data;
+  const v = rows.length ? (await db.rpc("view_counts", { ids: rows.map(r => r.id) })).data || [] : [];
+  app.insertAdjacentHTML("beforeend", `<h1>Reel insights</h1>` + (rows.map(r => `<article class="row" data-post="${r.id}"><b>${esc(r.caption.slice(0, 30) || "Reel")}</b><small>👁 ${v.find(x => x.item_id === r.id)?.n || 0} · ❤ ${r.post_likes.length} · 💬 ${r.comments.length}</small></article>`).join("") || "<p>No reels yet.</p>"));
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
