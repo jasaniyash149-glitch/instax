@@ -139,6 +139,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .poll button{display:block;width:100%;margin:6px 0 0;padding:8px;text-align:left;background:var(--bg);color:var(--ink);font-size:14px}
 #rmx canvas{width:100%;max-height:70vh;object-fit:contain;background:#000}
 .nt{display:flex;gap:10px;align-items:center;padding:9px 0}.nt .av{width:50px;height:50px;flex:none}.nt .what{flex:1;min-width:0;overflow-wrap:anywhere}.nt .th{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.nt button{margin:0;flex:none}
+.fav{width:20px;height:20px;border-radius:5px;vertical-align:middle;margin-right:6px}[data-act=repost][aria-pressed=true] .ic{stroke:#22a06b;stroke-width:3}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -878,7 +879,7 @@ const profile3 = profile;
 profile = async id => {
   await profile3(id);
   const { data } = await db.from("profiles").select("links,song").eq("id", id).single();
-  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p>🔗 <a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer">${esc(linkName(x))}</a></p>`).join("") + spot(data.song));
+  if (data) app.querySelector(".stats").nextElementSibling.insertAdjacentHTML("afterend", data.links.split(/\s+/).filter(x => /^https:\/\//.test(x)).map(x => `<p><a class="tag" href="${esc(x)}" target="_blank" rel="noopener noreferrer"><img class="fav" alt="" src="https://www.google.com/s2/favicons?sz=64&domain=${esc(x.slice(8).split(/[\/?#]/)[0])}">${esc(linkName(x).replace(/^(📷|📘|💬) /u, ""))}</a></p>`).join("") + spot(data.song));
 };
 const edit0 = acts.edit;
 acts.edit = async b => {
@@ -2083,6 +2084,48 @@ acts.notif = async () => {
   ${requests.map(x => `<article class="row">${av(x.p)}<span>${name(x.p)} wants to follow you</span><button data-act="answer" data-uid="${x.uid}" data-yes="1">Accept</button><button data-act="answer" data-uid="${x.uid}">Decline</button></article>`).join("")}
   ${html || "<p>Nothing yet.</p>"}`;
   await badges(); store.set(`seen:${me.id}`, activity); await badges();
+};
+let reposted = new Set(), repFor;
+const paintRep = () => app.querySelectorAll('[data-act="repost"]').forEach(x => { const v = String(reposted.has(postId(x))); if (x.getAttribute("aria-pressed") !== v) x.setAttribute("aria-pressed", v); });
+new MutationObserver(async () => {
+  if (!me) return;
+  if (repFor !== me.id) { repFor = me.id; reposted = new Set((await db.from("reposts").select("post_id").eq("user_id", me.id)).data?.map(x => x.post_id)); }
+  paintRep();
+}).observe(app, { childList: true, subtree: true });
+acts.repost = async b => {
+  const id = postId(b), row = { user_id: me.id, post_id: id }, on = reposted.has(id);
+  const { error } = on ? await db.from("reposts").delete().match(row) : await db.from("reposts").insert(row);
+  if (error && error.code !== "23505") return say("Repost failed: " + error.message);
+  on ? reposted.delete(id) : reposted.add(id);
+  paintRep(); say(on ? "Repost removed." : "Reposted. See it in your profile under 🔁.");
+};
+const note19 = acts.note;
+acts.note = async b => {
+  await note19(b);
+  const p = notes.find(x => x.id === b.dataset.uid), box = $(".full");
+  if (!p || !box || !p.note_at) return;
+  if (p.id === me.id) {
+    const { data } = await db.from("note_likes").select("note_at, who:profiles!note_likes_user_id_fkey(username)").eq("owner_id", me.id);
+    const names = (data || []).filter(x => new Date(x.note_at) - new Date(p.note_at) === 0).map(x => x.who.username);
+    box.insertAdjacentHTML("beforeend", `<p>❤️ ${names.length ? esc(names.join(", ")) + " liked your note" : "No likes yet"}</p>`);
+  } else {
+    const { data } = await db.from("note_likes").select("note_at").eq("owner_id", p.id).eq("user_id", me.id);
+    const on = !!data?.[0] && new Date(data[0].note_at) - new Date(p.note_at) === 0;
+    box.querySelector('[data-act="chat"]')?.insertAdjacentHTML("beforebegin", `<button data-act="likenote" data-uid="${p.id}" data-on="${on}" style="float:none">${on ? "❤️ Liked" : "🤍 Like"}</button> `);
+  }
+};
+acts.likenote = async b => {
+  const p = notes.find(x => x.id === b.dataset.uid), on = b.dataset.on === "true";
+  const { error } = on ? await db.from("note_likes").delete().match({ owner_id: p.id, user_id: me.id })
+    : await db.from("note_likes").upsert({ owner_id: p.id, user_id: me.id, note_at: p.note_at }, { onConflict: "owner_id,user_id" });
+  if (error) return say("Like failed: " + error.message);
+  b.dataset.on = !on; b.textContent = on ? "🤍 Like" : "❤️ Liked";
+};
+const notif19 = acts.notif;
+acts.notif = async b => {
+  await notif19(b);
+  const { data } = await db.from("note_likes").select("note_at, who:profiles!note_likes_user_id_fkey(*)").eq("owner_id", me.id).gt("note_at", new Date(Date.now() - 864e5).toISOString());
+  if (data?.length) app.querySelector(".ph")?.insertAdjacentHTML("afterend", data.map(x => `<div class="nt" data-act="inbox">${av(x.who)}<div class="what"><b>${esc(x.who.username)}</b> liked your note.</div></div>`).join(""));
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
