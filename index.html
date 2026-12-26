@@ -140,6 +140,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 #rmx canvas{width:100%;max-height:70vh;object-fit:contain;background:#000}
 .nt{display:flex;gap:10px;align-items:center;padding:9px 0}.nt .av{width:50px;height:50px;flex:none}.nt .what{flex:1;min-width:0;overflow-wrap:anywhere}.nt .th{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.nt button{margin:0;flex:none}
 .fav{width:20px;height:20px;border-radius:5px;vertical-align:middle;margin-right:6px}[data-act=repost][aria-pressed=true] .ic{stroke:#22a06b;stroke-width:3}
+.reels .ad>:is(img,video){width:100%;height:100%;object-fit:contain;margin:0}.reels .ad .info{position:absolute;left:12px;right:12px;bottom:20px;z-index:2;text-shadow:0 0 4px #000}.reels .ad .info a{display:block;background:#0095f6;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;text-shadow:none}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
@@ -2379,6 +2380,35 @@ acts.privacyhub = async () => {
   const row = (act, t, v) => `<button data-act="${act}">${t}<small>${v} ›</small></button>`;
   app.innerHTML = top_("Privacy dashboard") + `<div class="set">${row("settings", "Account", p.is_private ? "Private" : "Public")}${row("blocked", "Blocked", bl)}${row("closelist", "Close Friends", cf)}${row("settings", "Restricted", rs)}${row("perms", "Camera, mic, notifications", "Check")}${row("edit", "Links others can see", p.links.split(/\s+/).filter(Boolean).length)}</div><p>Photo and video links can be opened by anyone who has the link.</p>`;
 };
+const adMedia = x => x.is_video ? `<video src="${esc(x.media_url)}" playsinline></video>` : `<img src="${esc(x.media_url)}" alt="Ad">`;
+new MutationObserver(async () => {
+  const box = app.querySelector(".reels:not([data-ads])");
+  if (!box) return;
+  box.dataset.ads = 1;
+  const { data } = await db.from("ads").select("*");
+  if (!data?.length || !box.isConnected) return;
+  [...box.querySelectorAll(":scope > article")].filter((x, i) => i % 3 === 2).forEach((after, i) => {
+    const x = data[i % data.length];
+    after.insertAdjacentHTML("afterend", `<article class="ad">${adMedia(x)}<div class="info"><small>Sponsored</small><p><b>${esc(x.title)}</b></p><a href="${esc(x.link)}" target="_blank" rel="noopener noreferrer">Learn more</a></div></article>`);
+  });
+}).observe(app, { childList: true, subtree: true });
+const settings24 = acts.settings;
+acts.settings = async b => {
+  await settings24(b);
+  if ((await db.from("admins").select("*")).data?.length) app.querySelector(".set")?.insertAdjacentHTML("beforeend", '<button data-act="adpanel">📢 Manage ads<small>›</small></button>');
+};
+acts.adpanel = async () => {
+  const rows = ok(await db.from("ads").select("*").order("id")).data;
+  app.innerHTML = top_("Manage ads") + `<label>Photo or video<input id="adfile" type="file" accept="image/*,video/mp4,video/webm"></label><input id="adtitle" maxlength="80" placeholder="Title"><input id="adlink" placeholder="https://… link"><button class="go" data-act="adadd">Add ad</button>${rows.map(x => `<article><b>${esc(x.title)}</b><p>${esc(x.link)}</p><button data-act="addel" data-id="${x.id}">Delete</button></article>`).join("")}`;
+};
+acts.adadd = async () => {
+  const f = $("#adfile").files[0], title = $("#adtitle").value.trim(), link = $("#adlink").value.trim();
+  if (!f || !title || !link.startsWith("https://")) return say("Add a file, a title and an https:// link.");
+  say("Uploading…");
+  ok(await db.from("ads").insert({ title, link, media_url: await upload(f), is_video: f.type.startsWith("video") }));
+  await acts.adpanel();
+};
+acts.addel = async b => { ok(await db.from("ads").delete().eq("id", b.dataset.id)); await acts.adpanel(); };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
