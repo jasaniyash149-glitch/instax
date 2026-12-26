@@ -351,7 +351,10 @@ acts.story = async b => {
   bar.onclick = e => e.stopPropagation();
   input.onfocus = () => clearTimeout(t);
   send.onclick = () => { if (input.value.trim()) dm("Story reply: " + input.value.trim()); input.value = ""; };
-  love.onclick = () => dm("❤️ to your story");
+  love.onclick = async () => {
+    const { error } = await db.from("story_likes").insert({ story_id: list[i - 1].id, receiver_id: owner });
+    say(error && error.code !== "23505" ? "Like failed: " + error.message : "Liked.");
+  };
 };
 let bubble = m => `<div class="m ${m.sender_id === me.id ? "mine" : ""}">${m.body.startsWith("voice:" + URL_ + "/storage/") ? `<audio controls src="${esc(m.body.slice(6))}"></audio>` : esc(m.body)}${m.receiver_id && m.sender_id === me.id ? ' <button data-act="unsend" aria-label="Unsend">✕</button>' : ""}</div>`;
 const addMsg = m => {
@@ -1314,10 +1317,10 @@ views.search = async () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const t = e.target.value.trim().replace(/[%_\\]/g, "");
-      const people = t ? ok(await db.from("profiles").select("*").ilike("username", `%${t}%`).limit(8)).data : [];
+      const people = t ? ok(await db.from("profiles").select("*").or(`username.ilike.%${t.replace(/[,()]/g, "")}%,name.ilike.%${t.replace(/[,()]/g, "")}%`).limit(8)).data : [];
       const grid = await reelGrid(t);
       if (!$("#ex") || e.target.value.trim().replace(/[%_\\]/g, "") !== t) return;
-      $("#res").innerHTML = people.map(p => `<article class="row" data-user="${p.id}">${av(p)}<b>${esc(p.username)}</b></article>`).join("");
+      $("#res").innerHTML = people.map(p => `<article class="row" data-user="${p.id}">${av(p)}<b>${esc(p.username)}</b><small>${esc(p.name)}</small></article>`).join("");
       $("#ex").innerHTML = grid;
     }, 350);
   };
@@ -2126,6 +2129,52 @@ acts.notif = async b => {
   await notif19(b);
   const { data } = await db.from("note_likes").select("note_at, who:profiles!note_likes_user_id_fkey(*)").eq("owner_id", me.id).gt("note_at", new Date(Date.now() - 864e5).toISOString());
   if (data?.length) app.querySelector(".ph")?.insertAdjacentHTML("afterend", data.map(x => `<div class="nt" data-act="inbox">${av(x.who)}<div class="what"><b>${esc(x.who.username)}</b> liked your note.</div></div>`).join(""));
+};
+const edit20 = acts.edit;
+acts.edit = async b => {
+  await edit20(b);
+  const { data } = await db.from("profiles").select("name").eq("id", me.id).single();
+  if (data) $("#nu")?.parentElement.insertAdjacentHTML("beforebegin", `<label>Name<input id="nm" maxlength="40" value="${esc(data.name)}"></label>`);
+};
+const saveme20 = acts.saveme;
+acts.saveme = async b => {
+  if ($("#nm")) ok(await db.from("profiles").update({ name: $("#nm").value.trim() }).eq("id", me.id));
+  await saveme20(b);
+};
+const profile20 = profile;
+profile = async id => {
+  await profile20(id);
+  const { data } = await db.from("profiles").select("name").eq("id", id).single();
+  if (data?.name) app.querySelector(".stats")?.insertAdjacentHTML("afterend", `<p><b>${esc(data.name)}</b></p>`);
+};
+const inbox20 = acts.inbox;
+acts.inbox = async b => {
+  await inbox20(b);
+  const own = app.querySelector(`.bar [data-uid="${me.id}"]`);
+  own?.parentElement.prepend(own);
+};
+const notif20 = acts.notif;
+acts.notif = async b => {
+  await notif20(b);
+  const { data } = await db.from("story_likes").select("created_at, who:profiles!story_likes_sender_id_fkey(*)").eq("receiver_id", me.id).order("created_at", { ascending: false }).limit(20);
+  if (data?.length) app.querySelector(".ph")?.insertAdjacentHTML("afterend", data.map(x => `<div class="nt" data-user="${x.who.id}">${av(x.who)}<div class="what"><b>${esc(x.who.username)}</b> liked your story. <small>${ago(x.created_at)}</small></div></div>`).join(""));
+};
+let lch, luser;
+const home21 = views.home;
+views.home = async () => {
+  await home21();
+  if (luser === me.id) return;
+  if (lch) db.removeChannel(lch);
+  luser = me.id;
+  const tell = what => async ({ new: n }) => {
+    const id = n.sender_id || n.user_id;
+    const u = (await db.from("profiles").select("username").eq("id", id).single()).data;
+    ping(`${u?.username || "Someone"} liked your ${what}`);
+  };
+  lch = db.channel("likes")
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "story_likes", filter: `receiver_id=eq.${me.id}` }, tell("story"))
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "note_likes", filter: `owner_id=eq.${me.id}` }, tell("note"))
+    .subscribe();
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
