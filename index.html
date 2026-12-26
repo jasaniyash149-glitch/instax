@@ -2237,6 +2237,86 @@ acts.inbox = async b => {
   if (!$("#reqs")) list.insertAdjacentHTML("beforebegin", '<button data-act="reqs">Message requests</button><div id="reqs" hidden></div>');
   $("#reqs").append(...rows);
 };
+const studying = () => me && mine_("study", null);
+const ist = (back = 0) => new Date(Date.now() + 198e5 - back * 864e5).toISOString().slice(0, 10);
+let finishing = false;
+async function studyTick() {
+  const st = studying();
+  if (!st) return;
+  const left = st.end - Date.now(), el = $("#left");
+  if (left > 0) { if (el) el.textContent = `${Math.floor(left / 6e4)}:${String(Math.floor(left / 1000) % 60).padStart(2, "0")}`; return; }
+  if (finishing) return;
+  finishing = true;
+  const { error } = await db.rpc("log_study", { m: st.min });
+  if (!error) { keepMine("study", null); say(`Great work! ${st.min} minutes added to your streak.`); if (el) await acts.study(); }
+  finishing = false;
+}
+setInterval(() => studyTick().catch(() => {}), 1000);
+function lockScreen() {
+  mark("reels");
+  app.innerHTML = `<div class="intro"><h1>📚 Study Mode is on</h1><p>Reels unlock when your timer ends.</p><button class="go" data-act="study">See timer</button></div>`;
+}
+const reels22 = views.reels, rtab22 = acts.rtab, openreel22 = acts.openreel;
+views.reels = async () => studying() ? lockScreen() : reels22();
+acts.rtab = async b => studying() ? lockScreen() : rtab22(b);
+acts.openreel = async b => studying() ? lockScreen() : openreel22(b);
+
+function streakOf(days) {
+  const good = new Set(days.filter(d => d.minutes >= 25).map(d => d.day));
+  let i = good.has(ist()) ? 0 : 1, n = 0;
+  while (good.has(ist(i))) { n++; i++; }
+  return n;
+}
+acts.study = async () => {
+  const { data, error } = await db.from("study_days").select("*, who:profiles(username)").gte("day", ist(90)).order("day", { ascending: false }).limit(1000);
+  ok({ error });
+  const by = new Map();
+  data.forEach(d => by.set(d.user_id, [...(by.get(d.user_id) || []), d]));
+  const mineDays = by.get(me.id) || [];
+  const rank = [...by.values()].map(d => ({ name: d[0].who.username, week: d.filter(x => x.day >= ist(6)).reduce((n, x) => n + x.minutes, 0), streak: streakOf(d) })).sort((x, y) => y.week - x.week);
+  const st = studying();
+  app.innerHTML = `<div class="ph"><button data-go="home" aria-label="Back">←</button><h1>Study Mode</h1><span></span></div>
+  <div class="intro"><h1>🔥 ${streakOf(mineDays)} day streak</h1><p>Today: ${mineDays.find(d => d.day === ist())?.minutes || 0} minutes. Study 25 minutes a day to keep it.</p>
+  ${st ? '<h1 id="left">…</h1><p>Reels are locked.</p><button data-act="studystop">Stop (no credit)</button>' : [25, 45, 60].map(m => `<button class="go" data-act="studystart" data-m="${m}">${m} min</button>`).join(" ")}</div>
+  <h1>This week</h1>${rank.map((r, i) => `<p>${i + 1}. <b>${esc(r.name)}</b> · ${r.week} min · 🔥 ${r.streak}</p>`).join("") || "<p>Friends who follow each other show up here.</p>"}`;
+  await studyTick();
+};
+acts.studystart = async b => { const min = +b.dataset.m; keepMine("study", { min, end: Date.now() + min * 6e4 }); await acts.study(); };
+acts.studystop = async b => { if (!b.dataset.sure) { b.dataset.sure = 1; return b.textContent = "Tap again to stop"; } keepMine("study", null); await acts.study(); };
+const home22 = views.home;
+views.home = async () => {
+  await home22();
+  app.querySelector(".logo")?.insertAdjacentHTML("afterend", `<button data-act="study" style="width:100%">📚 ${studying() ? "Study Mode is on" : "Study Mode and streak"}</button>`);
+};
+
+const settings22 = acts.settings;
+acts.settings = async b => {
+  await settings22(b);
+  const adm = (await db.from("admins").select("*")).data?.length;
+  app.querySelector('.set [data-act="edit"]')?.insertAdjacentHTML("afterend", `<button data-act="badge">✔ Request verified badge<small>›</small></button>${adm ? '<button data-act="badges_">🛡 Badge requests<small>›</small></button>' : ""}`);
+};
+acts.badge = async () => {
+  const count = (t, col) => db.from(t).select("*", { count: "exact", head: true }).eq(col, me.id);
+  const [p, posts, f, v, r] = await Promise.all([db.from("profiles").select("avatar_url, bio").eq("id", me.id).single(), count("posts", "user_id"),
+    count("follows", "following_id").eq("accepted", true), db.from("verified").select("*").eq("user_id", me.id), db.from("verify_requests").select("*").eq("user_id", me.id)]);
+  ok(r);
+  const need = [["Profile photo", !!p.data.avatar_url], ["Bio", !!p.data.bio], [`3 posts (${posts.count})`, posts.count >= 3], [`50 followers (${f.count})`, f.count >= 50]];
+  app.innerHTML = top_("Verified badge") + (v.data?.length ? "<p>You are verified ✔</p>" : r.data.length ? "<p>Your request is waiting for review.</p>"
+    : need.map(([t, yes]) => `<p>${yes ? "✅" : "⬜"} ${t}</p>`).join("") + (need.every(x => x[1]) ? '<textarea id="why" maxlength="300" placeholder="Who are you and why should you be verified? Do not send ID numbers."></textarea><button class="go" data-act="askbadge">Send request</button>' : "<p>Complete these to send a request. The badge is free.</p>"));
+};
+acts.askbadge = async () => {
+  const reason = $("#why").value.trim();
+  if (reason.length < 5) return say("Write a few words first.");
+  ok(await db.from("verify_requests").insert({ reason })); await acts.badge();
+};
+acts.badges_ = async () => {
+  const rows = ok(await db.from("verify_requests").select("*, who:profiles(*)").order("created_at")).data;
+  app.innerHTML = top_("Badge requests") + (rows.map(x => `<article><div class="row" data-user="${x.user_id}">${av(x.who)}<b>${esc(x.who.username)}</b></div><p>${esc(x.reason)}</p><div class="row"><button class="go" data-act="judge" data-uid="${x.user_id}" data-yes="1">Approve</button><button data-act="judge" data-uid="${x.user_id}">Reject</button></div></article>`).join("") || "<p>No requests.</p>");
+};
+acts.judge = async b => {
+  if (b.dataset.yes) { const { error } = await db.from("verified").insert({ user_id: b.dataset.uid }); if (error && error.code !== "23505") ok({ error }); }
+  ok(await db.from("verify_requests").delete().eq("user_id", b.dataset.uid)); await acts.badges_();
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
