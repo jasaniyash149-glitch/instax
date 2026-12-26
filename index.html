@@ -2176,6 +2176,67 @@ views.home = async () => {
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "note_likes", filter: `owner_id=eq.${me.id}` }, tell("note"))
     .subscribe();
 };
+const COLORS = ["", "#fff0f5", "#eef7ff", "#effdf5", "#fff8e1", "#1b1b2f"], FONTS = ["", "serif", "monospace", "Pacifico"];
+const profile21 = profile;
+profile = async id => {
+  await profile21(id);
+  const card = app.querySelector('article[data-id="p"]');
+  const { data } = await db.from("profiles").select("design").eq("id", id).single();
+  if (!card || !data) return;
+  const d = data.design || {};
+  if (COLORS.includes(d.c) && d.c) { card.style.background = d.c; card.style.color = d.c === "#1b1b2f" ? "#fff" : "#000"; }
+  if (FONTS.includes(d.f) && d.f) card.style.fontFamily = d.f;
+  const grid = app.querySelector("#pg .grid");
+  if (grid && [2, 3, 4].includes(d.n)) grid.style.gridTemplateColumns = `repeat(${d.n},1fr)`;
+  if (grid && d.r) [...grid.children].forEach(x => x.style.borderRadius = "14px");
+  if (id !== me.id) {
+    const r = await db.from("restricts").select("*").eq("target_id", id);
+    if (!r.error) card.querySelector(".two")?.insertAdjacentHTML("beforeend", `<button data-act="restrict" data-uid="${id}" data-on="${r.data.length > 0}">${r.data.length ? "Unrestrict" : "Restrict"}</button>`);
+  }
+};
+acts.restrict = async b => {
+  const row = { user_id: me.id, target_id: b.dataset.uid };
+  ok(b.dataset.on === "true" ? await db.from("restricts").delete().match(row) : await db.from("restricts").insert(row));
+  await profile(b.dataset.uid);
+};
+let design = {};
+const settings21 = acts.settings;
+acts.settings = async b => { await settings21(b); app.querySelector('.set [data-act="edit"]')?.insertAdjacentHTML("afterend", '<button data-act="designer">🖌 Profile designer<small>›</small></button><button data-act="archive">🗂 Archive<small>›</small></button>'); };
+function drawDesigner() {
+  const pick = (k, v, label, style = "") => `<button data-act="dset" data-k="${k}" data-v="${v}" aria-pressed="${(design[k] || "") === v || design[k] === Number(v)}" style="${style}">${label}</button>`;
+  app.innerHTML = top_("Profile designer") + `<p>Everyone who visits your profile sees this.</p>
+  <h1>Colour</h1><div class="row">${COLORS.map(c => pick("c", c, c ? "&nbsp;&nbsp;&nbsp;" : "None", c && `background:${c}`)).join("")}</div>
+  <h1>Font</h1><div class="row">${FONTS.map(f => pick("f", f, f || "Normal", f && `font-family:${f}`)).join("")}</div>
+  <h1>Grid</h1><div class="row">${[2, 3, 4].map(n => pick("n", String(n), n + " columns")).join("")}${pick("r", "1", "Round corners")}</div><button class="go" data-act="dsave">Save</button>`;
+  app.querySelectorAll('[aria-pressed="true"]').forEach(x => x.style.outline = "3px solid #0095f6");
+}
+acts.designer = async () => { design = ok(await db.from("profiles").select("design").eq("id", me.id).single()).data.design || {}; drawDesigner(); };
+acts.dset = async b => {
+  const { k, v } = b.dataset;
+  if (k === "r") design.r = design.r ? 0 : 1; else design[k] = k === "n" ? Number(v) : v;
+  drawDesigner();
+};
+acts.dsave = async () => { ok(await db.from("profiles").update({ design }).eq("id", me.id)); say("Saved."); await profile(me.id); };
+let old = [];
+acts.archive = async () => {
+  old = ok(await db.rpc("my_archive")).data;
+  app.innerHTML = top_("Story archive") + `<p>Only you can see this.</p><div class="grid">${old.map(x => x.is_video ? `<video data-act="oldstory" data-id="${x.id}" src="${esc(x.media_url)}#t=0.1" muted preload="metadata"></video>` : `<img data-act="oldstory" data-id="${x.id}" src="${esc(x.media_url)}" alt="Story">`).join("")}</div>${old.length ? "" : "<p>No stories yet.</p>"}`;
+};
+acts.oldstory = async b => {
+  const x = old.find(y => y.id === +b.dataset.id);
+  full(`<button data-act="closefull">✕</button><p>${new Date(x.created_at).toLocaleString()}</p>${x.is_video ? `<video src="${esc(x.media_url)}" controls autoplay playsinline style="width:100%"></video>` : `<img src="${esc(x.media_url)}" alt="" style="width:100%">`}`);
+};
+const inbox21 = acts.inbox;
+acts.inbox = async b => {
+  await inbox21(b);
+  const { data } = await db.from("restricts").select("target_id");
+  const list = $("#chats");
+  if (!data?.length || !list) return;
+  const rows = data.map(x => list.querySelector(`[data-uid="${x.target_id}"]`)?.closest("article")).filter(Boolean);
+  if (!rows.length) return;
+  if (!$("#reqs")) list.insertAdjacentHTML("beforebegin", '<button data-act="reqs">Message requests</button><div id="reqs" hidden></div>');
+  $("#reqs").append(...rows);
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
