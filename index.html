@@ -2317,6 +2317,68 @@ acts.judge = async b => {
   if (b.dataset.yes) { const { error } = await db.from("verified").insert({ user_id: b.dataset.uid }); if (error && error.code !== "23505") ok({ error }); }
   ok(await db.from("verify_requests").delete().eq("user_id", b.dataset.uid)); await acts.badges_();
 };
+const home23 = views.home;
+views.home = async () => { await home23(); if (!studying()) app.querySelector('[data-act="study"]')?.remove(); };
+const settings23 = acts.settings;
+acts.settings = async b => {
+  await settings23(b);
+  app.querySelector(".set")?.insertAdjacentHTML("afterbegin", `<h2>Life Hub</h2>${[["study", "📚 Study Mode"], ["memories", "🕰 Memories"], ["translate", "🌐 Translator"], ["albums", "🖼 Shared albums"], ["community", "👥 Community"], ["privacyhub", "🛡 Privacy dashboard"]].map(([k, t]) => `<button data-act="${k}">${t}<small>›</small></button>`).join("")}`);
+};
+acts.memories = async () => {
+  const rows = ok(await db.from("posts").select("id, created_at").eq("user_id", me.id).order("created_at").limit(200)).data;
+  const day = d => new Date(d).toDateString().slice(4, 10);
+  const same = rows.filter(r => day(r.created_at) === day(Date.now()) && Date.now() - new Date(r.created_at) > 3e8);
+  const pick = same.length ? same : rows.slice(0, 5);
+  const html = await Promise.all(pick.slice(0, 5).map(r => feed(null, { id: r.id })));
+  app.innerHTML = top_("Memories") + `<p>${same.length ? "On this day" : "Your first posts"}</p>${html.join("") || "<p>Post something to build memories.</p>"}`;
+};
+acts.translate = async () => {
+  const opts = sel => [["en", "English"], ["gu", "Gujarati"], ["hi", "Hindi"]].map(([v, n]) => `<option value="${v}" ${v === sel ? "selected" : ""}>${n}</option>`).join("");
+  app.innerHTML = top_("Translator") + `<div class="row"><select id="from">${opts("en")}</select> → <select id="to">${opts("gu")}</select></div><textarea id="tin" maxlength="450" rows="4" placeholder="Type here…"></textarea><button class="go" data-act="dotranslate">Translate</button><p id="tout"></p><small>Text is sent to the free MyMemory service. Don't enter private things.</small>`;
+};
+acts.dotranslate = async () => {
+  const q = $("#tin").value.trim(), from = $("#from").value, to = $("#to").value;
+  if (!q || from === to) return say("Type text and pick two different languages.");
+  const r = await (await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${from}|${to}`)).json();
+  $("#tout").textContent = r.responseStatus == 200 ? r.responseData.translatedText : "Could not translate. Try again later.";
+};
+let topic = "Study";
+acts.community = async () => {
+  const rows = ok(await db.from("community").select("*, who:profiles(username)").eq("topic", topic).order("created_at", { ascending: false }).limit(50)).data;
+  const adm = (await db.from("admins").select("*")).data?.length;
+  app.innerHTML = top_("Community") + `<div class="tags">${["Study", "Coding", "Sports", "General"].map(t => `<button class="${t === topic ? "go" : ""}" data-act="topic" data-t="${t}">${t}</button>`).join("")}</div>
+  <textarea id="cbody" maxlength="500" placeholder="Ask or share in ${topic}…"></textarea><button class="go" data-act="cpost">Post</button>
+  ${rows.map(x => `<article><b data-user="${x.user_id}">${esc(x.who.username)}</b> <small>${ago(x.created_at)}</small><p>${tags(x.body)}</p>${x.user_id === me.id || adm ? `<button data-act="cdel" data-id="${x.id}">Delete</button>` : ""}</article>`).join("") || "<p>No posts yet.</p>"}`;
+};
+acts.topic = async b => { topic = b.dataset.t; await acts.community(); };
+acts.cpost = async () => { const body = $("#cbody").value.trim(); if (!body) return; ok(await db.from("community").insert({ topic, body })); await acts.community(); };
+acts.cdel = async b => { ok(await db.from("community").delete().eq("id", b.dataset.id)); await acts.community(); };
+acts.albums = async () => {
+  const rows = ok(await db.from("albums").select("*")).data;
+  app.innerHTML = top_("Shared albums") + `<input id="an" maxlength="40" placeholder="Album name"><input id="au" placeholder="Friends' usernames, comma separated"><button class="go" data-act="newalbum">Create album</button>${rows.map(x => `<article class="row" data-act="album" data-id="${x.id}"><b>🖼 ${esc(x.name)}</b></article>`).join("")}`;
+};
+acts.newalbum = async () => {
+  const name = $("#an").value.trim();
+  if (!name) return say("Give the album a name.");
+  const names = $("#au").value.split(",").map(x => x.trim().toLowerCase()).filter(Boolean);
+  const people = names.length ? ok(await db.from("profiles").select("id").in("username", names)).data : [];
+  ok(await db.from("albums").insert({ name, members: people.map(p => p.id) })); await acts.albums();
+};
+acts.album = async b => {
+  const id = b.dataset.id, rows = ok(await db.from("album_photos").select("*").eq("album_id", id).order("id", { ascending: false })).data;
+  app.innerHTML = `<button data-act="albums">← Albums</button><label>Add photo<input id="ap" type="file" accept="image/*"></label><div class="grid">${rows.map(x => `<img src="${esc(x.url)}" alt="Album photo">`).join("")}</div>${rows.length ? "" : "<p>No photos yet.</p>"}`;
+  $("#ap").onchange = async e => {
+    if (!e.target.files[0]) return;
+    try { say("Uploading…"); ok(await db.from("album_photos").insert({ album_id: id, url: await upload(e.target.files[0]) })); await acts.album(b); } catch (err) { say(err.message); }
+  };
+};
+acts.privacyhub = async () => {
+  const count = async t => (await db.from(t).select("*", { count: "exact", head: true })).count ?? 0;
+  const p = ok(await db.from("profiles").select("is_private, links").eq("id", me.id).single()).data;
+  const [bl, rs, cf] = await Promise.all([count("blocks"), count("restricts"), count("close_friends")]);
+  const row = (act, t, v) => `<button data-act="${act}">${t}<small>${v} ›</small></button>`;
+  app.innerHTML = top_("Privacy dashboard") + `<div class="set">${row("settings", "Account", p.is_private ? "Private" : "Public")}${row("blocked", "Blocked", bl)}${row("closelist", "Close Friends", cf)}${row("settings", "Restricted", rs)}${row("perms", "Camera, mic, notifications", "Check")}${row("edit", "Links others can see", p.links.split(/\s+/).filter(Boolean).length)}</div><p>Photo and video links can be opened by anyone who has the link.</p>`;
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
