@@ -1,1 +1,32 @@
-{"name": "InstaX", "short_name": "InstaX", "start_url": "./", "display": "standalone", "background_color": "#000000", "theme_color": "#dd2a7b", "icons": [{"src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+{
+ "name": "InstaX",
+ "short_name": "InstaX",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#000000",
+ "theme_color": "#dd2a7b",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./",
+ "scope": "./",
+ "description": "InstaX: photos, reels, stories and chat.",
+ "orientation": "portrait"
+}
