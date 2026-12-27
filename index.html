@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InstaX</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
+<title>InstaX</title><link rel="preconnect" href="https://kcukugiozssvdsuxqybc.supabase.co"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fbf7f4;--card:#fff;--ink:#21140d;--mute:#8a7568;--a:#ff8a2a;--b:#ffc24b}
@@ -143,7 +143,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .reels .ad>:is(img,video){width:100%;height:100%;object-fit:contain;margin:0}.reels .ad .info{position:absolute;left:12px;right:12px;bottom:20px;z-index:2;text-shadow:0 0 4px #000}.reels .ad .info a{display:block;background:#0095f6;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;text-shadow:none}
 </style></head><body>
 <div id="msg" role="status"></div>
-<button id="back" hidden aria-label="Back">← Back</button><main id="app">Loading…</main>
+<button id="back" hidden aria-label="Back">← Back</button><main id="app"><h1 style="text-align:center;margin-top:40vh;font:44px Pacifico,cursive">InstaX</h1></main>
 <nav id="nav" hidden><button data-go="home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5C3 10 4 9 12 3c8 6 9 7 9 8.500V19a2 2 0 01-2 2h-3.500v-5a3.500 3.500 0 00-7 0v5H5a2 2 0 01-2-2z"/></svg></button><button data-go="reels" aria-label="Reels"><svg viewBox="0 0 24 24"><path d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zM10 9v6l5-3z"/></svg></button><button data-act="inbox" aria-label="Messages"><svg viewBox="0 0 24 24"><path d="M3 4h18l-9 17-2.500-7.500zM9.500 13.500L15 9"/></svg></button><button data-go="search" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M10.500 3a7.500 7.500 0 100 15 7.500 7.500 0 000-15zM16 16l5 5"/></svg></button><button data-go="me" aria-label="Profile"><svg viewBox="0 0 24 24"><path d="M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button></nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
@@ -634,7 +634,7 @@ acts.allow = async b => {
 document.addEventListener("click", e => {
   const v = e.target;
   if (!v.matches(".reels video")) return;
-  if (v.muted) { v.muted = false; v.play().catch(() => {}); } else v.paused ? v.play().catch(() => {}) : v.pause();
+  if (v.muted && !v.dataset.snd) { v.muted = false; v.play().catch(() => {}); } else v.paused ? v.play().catch(() => {}) : v.pause();
 });
 const thumbs = posts => `<div class="grid">${posts.map(x => x.is_video ? `<video data-post="${x.id}" src="${esc(x.media_url)}#t=0.1" preload="metadata" muted></video>` : `<img data-post="${x.id}" src="${esc(x.media_url)}" alt="Open post" loading="lazy">`).join("")}</div>`;
 const userPosts = async (id, video) => {
@@ -1200,7 +1200,7 @@ function playVisible(force) {
   const vids = [...box.querySelectorAll("video")];
   const v = vids.find(x => { const r = x.getBoundingClientRect(); return r.top <= mid && r.bottom >= mid; }) || vids[0];
   if (!v || (v === current && !force)) return;
-  current = v;
+  current = v; take(v);
   vids.forEach(x => x !== v && x.pause());
   v.play().catch(() => { v.muted = true; v.play().catch(() => {}); say("Tap the video for sound."); });
 }
@@ -2451,6 +2451,40 @@ document.addEventListener("play", e => {
   if (e.target.tagName !== "VIDEO" || !("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({ title: "InstaX", artist: "Reel", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png" }] });
 }, true);
+const actx = new AudioContext(), tracks = new Map();
+let playing = {};
+const inFeed = v => v.tagName === "VIDEO" && !v.dataset.native && v.closest("article, .reels") && app.contains(v);
+const take = v => { if (!inFeed(v)) return; v.dataset.snd = "1"; if (!v.muted) v.muted = true; };
+new MutationObserver(() => app.querySelectorAll("article video:not([data-snd])").forEach(take)).observe(app, { childList: true, subtree: true });
+["play", "volumechange"].forEach(t => document.addEventListener(t, e => { if (e.target.tagName === "VIDEO" && (t === "volumechange" ? !e.target.muted : !e.target.dataset.snd)) take(e.target); }, true));
+["click", "touchend"].forEach(t => document.addEventListener(t, () => actx.resume(), true));
+function reelTrack(url) {
+  if (!tracks.has(url)) {
+    tracks.set(url, fetch(url).then(r => r.arrayBuffer()).then(b => actx.decodeAudioData(b)).catch(() => null));
+    if (tracks.size > 6) tracks.delete(tracks.keys().next().value);
+  }
+  return tracks.get(url);
+}
+const quiet = () => { try { playing.src?.stop(); } catch {} playing = {}; };
+async function syncSound() {
+  const v = document.hidden || $("#story") || $("#call") ? null : [...app.querySelectorAll("video[data-snd]")].find(x => !x.paused && x.readyState > 2);
+  if (!v) return quiet();
+  if (playing.v === v) {
+    if (!playing.src) return;
+    const d = playing.src.buffer.duration, at = (playing.from + (actx.currentTime - playing.t0) * playing.rate) % d;
+    if (playing.rate === v.playbackRate && Math.abs(at - v.currentTime % d) < .4) return;
+  }
+  quiet();
+  const me_ = playing = { v };
+  const buf = await reelTrack(v.currentSrc || v.src);
+  if (playing !== me_ || !buf || v.paused) return;
+  const src = actx.createBufferSource();
+  src.buffer = buf; src.loop = v.loop; src.playbackRate.value = v.playbackRate; src.connect(actx.destination);
+  Object.assign(me_, { src, t0: actx.currentTime, from: v.currentTime % buf.duration, rate: v.playbackRate });
+  src.start(0, me_.from);
+}
+setInterval(() => syncSound().catch(() => {}), 200);
+["pause", "seeking", "waiting"].forEach(t => document.addEventListener(t, e => { if (e.target === playing.v) quiet(); }, true));
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
