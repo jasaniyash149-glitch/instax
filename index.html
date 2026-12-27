@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InstaX</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#dd2a7b">
+<title>InstaX</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fbf7f4;--card:#fff;--ink:#21140d;--mute:#8a7568;--a:#ff8a2a;--b:#ffc24b}
@@ -2445,6 +2445,12 @@ acts.note = async b => {
   await note25(b);
   if (p?.id === me.id && noteEnd < Date.now() && (draft.text || draft.track)) { draft.text = ""; draft.track = null; editor(); }
 };
+const bars = () => { const c = getComputedStyle(document.body).backgroundColor; document.querySelector('meta[name="theme-color"]').content = c === "rgba(0, 0, 0, 0)" ? "#ffffff" : c; };
+new MutationObserver(bars).observe(app, { childList: true }); bars();
+document.addEventListener("play", e => {
+  if (e.target.tagName !== "VIDEO" || !("mediaSession" in navigator)) return;
+  navigator.mediaSession.metadata = new MediaMetadata({ title: "InstaX", artist: "Reel", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png" }] });
+}, true);
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
