@@ -2409,6 +2409,42 @@ acts.adadd = async () => {
   await acts.adpanel();
 };
 acts.addel = async b => { ok(await db.from("ads").delete().eq("id", b.dataset.id)); await acts.adpanel(); };
+const beat = () => {
+  if (!me || document.hidden || mine_("hideonline", false)) return;
+  db.from("last_seen").upsert({ user_id: me.id, at: new Date().toISOString() }).then(() => {});
+};
+setInterval(beat, 60000);
+document.addEventListener("visibilitychange", beat);
+const home25 = views.home;
+views.home = async () => { beat(); await home25(); };
+const toggle25 = acts.onlinetoggle;
+acts.onlinetoggle = async b => {
+  await toggle25(b);
+  if (mine_("hideonline", false)) await db.from("last_seen").delete().eq("user_id", me.id); else beat();
+};
+const chat25 = acts.chat;
+acts.chat = async b => {
+  await chat25(b);
+  const head = app.querySelector('.chead [data-act="info"]');
+  if (!head) return;
+  const { data } = await db.from("last_seen").select("at").eq("user_id", head.dataset.uid);
+  if (data?.[0] && !here.has(head.dataset.uid) && !head.querySelector(".seenat")) head.insertAdjacentHTML("beforeend", `<small class="seenat"> · Active ${ago(data[0].at)} ago</small>`);
+};
+new MutationObserver(() => { const h = app.querySelector('.chead [data-act="info"]'); if (h?.querySelector(".online")) h.querySelector(".seenat")?.remove(); }).observe(app, { childList: true, subtree: true });
+
+let noteEnd = 0;
+const leftText = () => { const m = Math.max(0, Math.ceil((noteEnd - Date.now()) / 6e4)); return `⏳ ${Math.floor(m / 60)}h ${m % 60}m left`; };
+new MutationObserver(() => {
+  const bub = app.querySelector(".full .bub");
+  if (bub && noteEnd > Date.now() && !app.querySelector(".full .ttl")) bub.insertAdjacentHTML("afterend", `<small class="ttl">${leftText()}</small>`);
+}).observe(app, { childList: true, subtree: true });
+const note25 = acts.note;
+acts.note = async b => {
+  const p = notes.find(x => x.id === b.dataset.uid);
+  noteEnd = p?.note_at ? new Date(p.note_at).getTime() + 864e5 : 0;
+  await note25(b);
+  if (p?.id === me.id && noteEnd < Date.now() && (draft.text || draft.track)) { draft.text = ""; draft.track = null; editor(); }
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
