@@ -142,6 +142,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .fav{width:20px;height:20px;border-radius:5px;vertical-align:middle;margin-right:6px}[data-act=repost][aria-pressed=true] .ic{stroke:#22a06b;stroke-width:3}
 .reels .ad>:is(img,video){width:100%;height:100%;object-fit:contain;margin:0}.reels .ad .info{position:absolute;left:12px;right:12px;bottom:20px;z-index:2;text-shadow:0 0 4px #000}.reels .ad .info a{display:block;background:#0095f6;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;text-shadow:none}
 html,body{touch-action:pan-x pan-y}
+#story .mus{position:absolute;top:18px;left:12px;right:12px;background:#0009;color:#fff;border-radius:12px;padding:10px;text-align:center}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app"><h1 style="text-align:center;margin-top:40vh;font:44px Pacifico,cursive">InstaX</h1></main>
@@ -1682,7 +1683,7 @@ async function shareStory(close) {
   say("Uploading…");
   const row = { user_id: me.id, media_url: await upload(shot), is_video: shot.type.startsWith("video") };
   if (close) row.close = true;
-  if (sticker) row.sticker = sticker;
+  if (sticker || storySong) row.sticker = { ...(sticker || { type: "music" }), ...(storySong && { song: storySong }) };
   ok(await db.from("stories").insert(row)); say("Shared."); go("home");
 }
 acts.closeshare = async () => shareStory(true);
@@ -1728,7 +1729,7 @@ acts.story = async b => {
     if (!x || x.id === last) return;
     last = x.id; box.querySelector(".stk")?.remove();
     const k = x.sticker;
-    if (!k) return;
+    if (!k || k.type === "music") return;
     const card = document.createElement("div"); card.className = "stk"; card.onclick = e => e.stopPropagation(); box.append(card);
     const draw = async () => {
       const owner = x.user_id === me.id;
@@ -2476,6 +2477,56 @@ acts.settings = async () => {
     const h = root.querySelector(".adm"); h.hidden = false;
     h.insertAdjacentHTML("afterend", row("badges_", "🛡 Badge requests") + row("admin", "🚩 Reported posts") + row("adpanel", "📢 Manage ads"));
   }
+};
+let storySong = null, songList = [];
+const camera30 = camera;
+camera = async () => { storySong = null; await camera30(); };
+const preview30 = preview;
+preview = f => {
+  preview30(f);
+  if (mode === "story") $('[data-act="shareshot"]')?.parentElement.insertAdjacentHTML("beforebegin", '<div class="row"><button data-act="storymusic">🎵 Add song</button></div>');
+};
+async function listSongs(q) {
+  const list = await itunes(`search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=25&country=IN`);
+  songList = list.filter(t => t.previewUrl);
+  const box = $("#stlist");
+  if (box) box.innerHTML = songList.map(t => songRow(t).replace('data-act="picksong"', 'data-act="storysong"')).join("") || "No songs found.";
+}
+acts.storymusic = async () => {
+  full(`<button data-act="closefull">✕</button><input id="stq" type="search" placeholder="Search songs…"><div class="row">${[["For you", "bollywood hits"], ["Lofi", "hindi lofi"], ["Gujarati", "gujarati songs"], ["Bhakti", "hanuman bhajan"]].map(([n, q]) => `<button data-act="stcat" data-q="${q}">${n}</button>`).join("")}</div><div id="stlist">Loading…</div><small>30 second previews from <a class="tag" href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a></small>`);
+  let wait_;
+  $("#stq").oninput = e => { clearTimeout(wait_); wait_ = setTimeout(() => listSongs(e.target.value.trim() || "bollywood hits").catch(x => say(x.message)), 500); };
+  await listSongs("bollywood hits");
+};
+acts.stcat = async b => listSongs(b.dataset.q);
+acts.storysong = async b => {
+  const t = songList.find(x => x.trackId === +b.dataset.id);
+  if (!t) return;
+  storySong = t.trackId; player.pause(); $(".full")?.remove();
+  const btn_ = $('[data-act="storymusic"]'); if (btn_) btn_.textContent = "🎵 " + t.trackName.slice(0, 30);
+};
+const story30 = acts.story;
+acts.story = async b => {
+  const list = ok(await db.from("stories").select("id, media_url, sticker").eq("user_id", b.dataset.uid)).data;
+  await story30(b);
+  const box = $("#story");
+  if (!box) return;
+  let last;
+  const play = async () => {
+    const media = box.querySelector(":scope > img, :scope > video");
+    const x = list.find(y => y.media_url === media?.getAttribute("src"));
+    if (!x || x.id === last) return;
+    last = x.id; player.pause(); box.querySelector(".mus")?.remove();
+    if (!x.sticker?.song) return;
+    if (media.tagName === "VIDEO") media.muted = true;
+    const t = await track(+x.sticker.song);
+    if (!t || last !== x.id || !box.isConnected) return;
+    box.insertAdjacentHTML("beforeend", `<div class="mus">♫ ${esc(t.trackName)} · ${esc(t.artistName)}</div>`);
+    player.src = t.previewUrl; player.play().catch(() => say("Could not play the song."));
+  };
+  new MutationObserver(play).observe(box, { childList: true });
+  const stop = setInterval(() => { if (!box.isConnected) { player.pause(); clearInterval(stop); } }, 300);
+  await play();
 };
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
