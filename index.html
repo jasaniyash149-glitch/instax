@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>InstaX</title><link rel="preconnect" href="https://kcukugiozssvdsuxqybc.supabase.co"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#ffffff">
 <link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
 <style>
@@ -141,6 +141,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .nt{display:flex;gap:10px;align-items:center;padding:9px 0}.nt .av{width:50px;height:50px;flex:none}.nt .what{flex:1;min-width:0;overflow-wrap:anywhere}.nt .th{width:46px;height:46px;object-fit:cover;border-radius:8px;flex:none}.nt button{margin:0;flex:none}
 .fav{width:20px;height:20px;border-radius:5px;vertical-align:middle;margin-right:6px}[data-act=repost][aria-pressed=true] .ic{stroke:#22a06b;stroke-width:3}
 .reels .ad>:is(img,video){width:100%;height:100%;object-fit:contain;margin:0}.reels .ad .info{position:absolute;left:12px;right:12px;bottom:20px;z-index:2;text-shadow:0 0 4px #000}.reels .ad .info a{display:block;background:#0095f6;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;text-shadow:none}
+html,body{touch-action:pan-x pan-y}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app"><h1 style="text-align:center;margin-top:40vh;font:44px Pacifico,cursive">InstaX</h1></main>
@@ -2451,6 +2452,31 @@ document.addEventListener("play", e => {
   if (e.target.tagName !== "VIDEO" || !("mediaSession" in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({ title: "InstaX", artist: "Reel", artwork: [{ src: new URL("icon.png", location.href).href, sizes: "512x512", type: "image/png" }] });
 }, true);
+document.addEventListener("gesturestart", e => e.preventDefault());
+acts.settings = async () => {
+  const row = (act, text, extra = "", val = "") => `<button data-act="${act}" ${extra}>${text}<small><span>${val}</span> ›</small></button>`;
+  const onoff = v => v ? "On" : "Off";
+  app.innerHTML = `<div class="ph"><button data-go="me">←</button><h1>Settings and activity</h1><span></span></div><input id="find" type="search" placeholder="Search"><div class="set">
+  <h2>Life Hub</h2>${row("study", "📚 Study Mode")}${row("memories", "🕰 Memories")}${row("translate", "🌐 Translator")}${row("albums", "🖼 Shared albums")}${row("community", "👥 Community")}${row("privacyhub", "🛡 Privacy dashboard")}
+  <h2>Your account</h2>${row("edit", "👤 Edit profile")}${row("password", "🔑 Password and security")}${row("badge", "✔ Request verified badge")}${row("designer", "🖌 Profile designer")}${row("archive", "🗂 Archive")}
+  <h2>How you use InstaX</h2>${row("saved", "🔖 Saved")}${row("activity", "📈 Your activity")}${row("notif", "🔔 Notifications")}${row("time", "🕒 Time management")}
+  <h2>Who can see your content</h2>${row("privacy", "🔒 Account privacy", "disabled")}${row("onlinetoggle", "🟢 Show when I am active", "", onoff(!mine_("hideonline", false)))}${row("watchshare", "👀 Share reels I watch", "disabled")}${row("closelist", "⭐ Close Friends")}${row("blocked", "🚫 Blocked")}
+  <h2>Interactions and what you see</h2>${row("words", "Aa Hidden words")}${row("invite", "➕ Follow and invite friends")}${row("chosen", "⭐ Favorites", 'data-k="favs"')}${row("chosen", "🔕 Muted accounts", 'data-k="muted"')}${row("toggle", "♡ Hide like counts", 'data-k="nolikes"', onoff(mine_("nolikes", false)))}
+  <h2>Your app and media</h2>${row("colors", "🎨 App theme")}${row("perms", "📱 Device permissions")}${row("toggle", "♿ Larger text", 'data-k="big"', onoff(mine_("big", false)))}${row("stats", "📊 Insights")}
+  <h2 class="adm" hidden>Admin</h2>
+  <h2>More info and support</h2>${row("page", "🛟 Help", 'data-k="help"')}${row("page", "🔐 Privacy", 'data-k="privacy"')}${row("page", "ℹ️ About", 'data-k="about"')}${row("logout", "Log out")}</div>`;
+  const root = app.querySelector(".set");
+  $("#find").oninput = e => root.querySelectorAll("button").forEach(b => b.hidden = !b.textContent.toLowerCase().includes(e.target.value.toLowerCase()));
+  const fill = (act, on, label) => { const b = root.querySelector(`[data-act="${act}"]`); if (!b) return; b.dataset.on = on; b.disabled = false; b.querySelector("span").textContent = label; };
+  const [p, w, adm] = await Promise.all([db.from("profiles").select("is_private").eq("id", me.id).single(), db.from("share_watch").select("user_id"), db.from("admins").select("*")]);
+  if (!root.isConnected) return;
+  if (p.data) fill("privacy", p.data.is_private, p.data.is_private ? "Private" : "Public");
+  if (w.data) fill("watchshare", w.data.length > 0, onoff(w.data.length));
+  if (adm.data?.length) {
+    const h = root.querySelector(".adm"); h.hidden = false;
+    h.insertAdjacentHTML("afterend", row("badges_", "🛡 Badge requests") + row("admin", "🚩 Reported posts") + row("adpanel", "📢 Manage ads"));
+  }
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
