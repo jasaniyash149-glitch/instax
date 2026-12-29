@@ -143,6 +143,7 @@ article .acts button{background:none!important;padding:4px 6px;margin:0}
 .reels .ad>:is(img,video){width:100%;height:100%;object-fit:contain;margin:0}.reels .ad .info{position:absolute;left:12px;right:12px;bottom:20px;z-index:2;text-shadow:0 0 4px #000}.reels .ad .info a{display:block;background:#0095f6;color:#fff;text-align:center;padding:10px;border-radius:8px;text-decoration:none;text-shadow:none}
 html,body{touch-action:pan-x pan-y}
 #story .mus{position:absolute;top:18px;left:12px;right:12px;background:#0009;color:#fff;border-radius:12px;padding:10px;text-align:center}
+.full .row{flex-wrap:wrap;justify-content:center}
 </style></head><body>
 <div id="msg" role="status"></div>
 <button id="back" hidden aria-label="Back">← Back</button><main id="app"><h1 style="text-align:center;margin-top:40vh;font:44px Pacifico,cursive">InstaX</h1></main>
@@ -919,7 +920,7 @@ const itunes = path => new Promise((res, rej) => {
   tag.onerror = () => { done(); rej(new Error("Songs could not load.")); };
   tag.src = `https://itunes.apple.com/${path}&callback=${fn}`; document.head.append(tag);
 });
-const songRow = (t, extra = "") => `<div class="song"><img src="${esc(t.artworkUrl100)}" alt=""><div class="pick" data-act="picksong" data-id="${+t.trackId}"><b>${esc(t.trackName)}</b><br><small>${esc(t.artistName)}</small></div><button data-act="play" data-url="${esc(t.previewUrl)}" aria-label="Play">▶</button>${extra}</div>`;
+const songRow = (t, extra = "") => `<div class="song"><img src="${esc(t.artworkUrl100)}" alt="" loading="lazy"><div class="pick" data-act="picksong" data-id="${+t.trackId}"><b>${esc(t.trackName)}</b><br><small>${esc(t.artistName)}</small></div><button data-act="play" data-url="${esc(t.previewUrl)}" aria-label="Play">▶</button>${extra}</div>`;
 acts.play = async b => {
   const same = player.src === b.dataset.url && !player.paused;
   player.pause(); document.querySelectorAll('[data-act="play"]').forEach(x => x.textContent = "▶");
@@ -947,13 +948,13 @@ acts.ntheme = async () => { draft.theme = (draft.theme + 1) % NB.length; editor(
 acts.nosong = async () => { draft.track = null; editor(); };
 let found2 = [];
 async function search_(q) {
-  const list = await itunes(`search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=25&country=IN`);
+  const list = await itunes(`search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=150&country=IN`);
   if (!$("#slist")) return;
   found2 = list.filter(t => t.previewUrl);
   $("#slist").innerHTML = found2.map(t => songRow(t)).join("") || "No songs found.";
 }
 acts.songs = async () => {
-  full(`<button data-act="back">←</button><input id="sq" type="search" placeholder="Search songs…"><div class="row">${[["For you", "bollywood hits"], ["Lofi", "hindi lofi"], ["Romantic", "arijit singh"], ["Gujarati", "gujarati songs"], ["Bhakti", "hanuman bhajan"]].map(([n, q]) => `<button data-act="cat" data-q="${q}">${n}</button>`).join("")}</div><div id="slist">Loading…</div><small>30 second previews from <a class="tag" href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a></small>`);
+  full(`<button data-act="back">←</button><input id="sq" type="search" placeholder="Search songs…"><div class="row">${[["For you", "bollywood hits"], ["Lofi", "hindi lofi"], ["Romantic", "arijit singh"], ["90s", "90s hindi hits"], ["Punjabi", "punjabi hits"], ["Sad", "sad hindi songs"], ["Party", "party songs hindi"], ["English", "top english hits"], ["Gujarati", "gujarati songs"], ["Bhakti", "hanuman bhajan"]].map(([n, q]) => `<button data-act="cat" data-q="${q}">${n}</button>`).join("")}</div><div id="slist">Loading…</div><small>30 second previews from <a class="tag" href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a></small>`);
   let wait;
   $("#sq").oninput = e => { clearTimeout(wait); wait = setTimeout(() => search_(e.target.value.trim() || "bollywood hits").catch(x => say(x.message)), 500); };
   await search_("bollywood hits");
@@ -2487,13 +2488,13 @@ preview = f => {
   if (mode === "story") $('[data-act="shareshot"]')?.parentElement.insertAdjacentHTML("beforebegin", '<div class="row"><button data-act="storymusic">🎵 Add song</button></div>');
 };
 async function listSongs(q) {
-  const list = await itunes(`search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=25&country=IN`);
+  const list = await itunes(`search?term=${encodeURIComponent(q)}&media=music&entity=song&limit=150&country=IN`);
   songList = list.filter(t => t.previewUrl);
   const box = $("#stlist");
   if (box) box.innerHTML = songList.map(t => songRow(t).replace('data-act="picksong"', 'data-act="storysong"')).join("") || "No songs found.";
 }
 acts.storymusic = async () => {
-  full(`<button data-act="closefull">✕</button><input id="stq" type="search" placeholder="Search songs…"><div class="row">${[["For you", "bollywood hits"], ["Lofi", "hindi lofi"], ["Gujarati", "gujarati songs"], ["Bhakti", "hanuman bhajan"]].map(([n, q]) => `<button data-act="stcat" data-q="${q}">${n}</button>`).join("")}</div><div id="stlist">Loading…</div><small>30 second previews from <a class="tag" href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a></small>`);
+  full(`<button data-act="closefull">✕</button><input id="stq" type="search" placeholder="Search songs…"><div class="row">${[["For you", "bollywood hits"], ["Lofi", "hindi lofi"], ["Romantic", "arijit singh"], ["90s", "90s hindi hits"], ["Punjabi", "punjabi hits"], ["Sad", "sad hindi songs"], ["Party", "party songs hindi"], ["English", "top english hits"], ["Gujarati", "gujarati songs"], ["Bhakti", "hanuman bhajan"]].map(([n, q]) => `<button data-act="stcat" data-q="${q}">${n}</button>`).join("")}</div><div id="stlist">Loading…</div><small>30 second previews from <a class="tag" href="https://music.apple.com" target="_blank" rel="noopener">Apple Music</a></small>`);
   let wait_;
   $("#stq").oninput = e => { clearTimeout(wait_); wait_ = setTimeout(() => listSongs(e.target.value.trim() || "bollywood hits").catch(x => say(x.message)), 500); };
   await listSongs("bollywood hits");
