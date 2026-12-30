@@ -2529,6 +2529,22 @@ acts.story = async b => {
   const stop = setInterval(() => { if (!box.isConnected) { player.pause(); clearInterval(stop); } }, 300);
   await play();
 };
+new MutationObserver(() => {
+  app.querySelectorAll("article[data-id] .acts:not([data-ts])").forEach(acts_ => {
+    if (!acts_.closest("article").querySelector(":scope > video")) return;
+    acts_.dataset.ts = 1;
+    acts_.insertAdjacentHTML("beforeend", '<button data-act="tostory" aria-label="Add to your story">➕◯</button>');
+  });
+}).observe(app, { childList: true, subtree: true });
+acts.tostory = async b => {
+  if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Story?"; return; }
+  const p = ok(await db.from("posts").select("media_url, is_video, user_id, author:profiles!posts_user_id_fkey(username, is_private)").eq("id", postId(b)).single()).data;
+  if (p.user_id !== me.id && p.author.is_private) return say("Reels from private accounts can't be shared.");
+  const row = { user_id: me.id, media_url: p.media_url, is_video: p.is_video };
+  if (p.user_id !== me.id) row.sticker = { type: "mention", q: p.author.username, id: p.user_id };
+  ok(await db.from("stories").insert(row));
+  b.textContent = "✓"; say("Added to your story.");
+};
 if (URL_.startsWith("YOUR")) app.textContent = "Add your Supabase URL and anon key in index.html to start.";
 else {
   db = supabase.createClient(URL_, KEY);
